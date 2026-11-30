@@ -1,4 +1,5 @@
 export { useZonas } from "./hooks/use-zonas";
+export { zonasService } from "./services/zonas.service";
 export { ZonaForm } from "./components/zona-form";
 export { ZonaCoberturaEditor } from "./components/zona-cobertura-editor";
 export { ZonasTable } from "./components/zonas-table";

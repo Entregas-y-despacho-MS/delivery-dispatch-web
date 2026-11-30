@@ -76,6 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       navItem("usuarios", "Usuarios", UserCog),
       navItem("configuracion", "Configuración", SlidersHorizontal),
+      navItem("reglasKpi", "Reglas KPI", Gauge),
       navItem("auditoria", "Auditoría", ScrollText),
     ],
   },
@@ -89,6 +90,7 @@ const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
       navItem("mapa", "Mapa", Map),
       navItem("flota", "Flota", Truck),
       navItem("kpis", "KPIs", BarChart3),
+      navItem("reglasKpi", "Configuración KPI", Gauge),
       navItem("alertas", "Alertas", AlertTriangle),
       navItem("reclamos", "Reclamos", MessageSquareWarning),
       navItem("tablero", "Tablero", LayoutDashboard),

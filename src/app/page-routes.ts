@@ -16,6 +16,7 @@ const RecojosProveedorPage = lazy(() => import("@/pages/dashboard/recojos-provee
 const MapaFlotaPage = lazy(() => import("@/pages/dashboard/mapa-flota-page"));
 const FlotaPage = lazy(() => import("@/pages/dashboard/flota-page"));
 const KpisPortalPage = lazy(() => import("@/pages/dashboard/kpis-portal-page"));
+const KpiRulesPage = lazy(() => import("@/pages/dashboard/kpi-rules-page"));
 const AlertasPortalPage = lazy(() => import("@/pages/dashboard/alertas-portal-page"));
 const UmbralesPortalPage = lazy(() => import("@/pages/dashboard/umbrales-portal-page"));
 const FlotaMantenimientoPage = lazy(() => import("@/pages/dashboard/flota-mantenimiento-page"));
@@ -53,6 +54,7 @@ export const PAGE_ROUTES = [
   ["mapa", MapaFlotaPage],
   ["flota", FlotaPage],
   ["kpis", KpisPortalPage],
+  ["reglasKpi", KpiRulesPage],
   ["alertas", AlertasPortalPage],
   ["umbrales", UmbralesPortalPage],
   ["flotaMantenimientos", FlotaMantenimientoPage],

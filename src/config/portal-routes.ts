@@ -5,6 +5,7 @@ const COORDINATOR = [ROLES.COORDINADOR] as const;
 const SUPERVISOR = [ROLES.SUPERVISOR] as const;
 const ADMIN = [ROLES.ADMIN] as const;
 const USER_READERS = [ROLES.ADMIN, ROLES.COORDINADOR] as const;
+const KPI_RULE_READERS = [ROLES.ADMIN, ROLES.COORDINADOR, ROLES.SUPERVISOR] as const;
 
 interface PortalRoute {
   path: string;
@@ -25,6 +26,7 @@ export const PORTAL_ROUTES = {
   mapa: { path: "mapa", roles: BOTH },
   flota: { path: "flota", roles: SUPERVISOR },
   kpis: { path: "kpis", roles: SUPERVISOR },
+  reglasKpi: { path: "configuracion/kpis", roles: KPI_RULE_READERS },
   alertas: { path: "alertas", roles: SUPERVISOR },
   umbrales: { path: "umbrales", roles: SUPERVISOR },
   // Historial de toda la flota (ST-64.2). Desde un vehículo se entra por la ruta con :id, que abre este

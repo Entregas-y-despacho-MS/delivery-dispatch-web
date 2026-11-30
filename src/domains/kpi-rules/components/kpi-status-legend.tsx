@@ -9,12 +9,9 @@ export function KpiStatusLegend() {
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {KPI_STATUS_LEGEND.map(({ status, label, description, className }) => (
-          <li key={status} className="flex items-start gap-2 rounded-lg border p-3">
-            <span aria-hidden className={`mt-0.5 size-3 shrink-0 rounded-full border ${className}`} />
-            <span className="min-w-0 space-y-1">
-              <span className="block text-sm font-medium">{label}</span>
-              <span className="block text-xs leading-5 text-muted-foreground">{description}</span>
-            </span>
+          <li key={status} className={`flex min-h-24 flex-col justify-center gap-2 rounded-lg border p-3 ${className}`}>
+            <span className="block text-sm font-semibold">{label}</span>
+            <span className="block text-xs leading-5 text-white/95">{description}</span>
           </li>
         ))}
       </ul>

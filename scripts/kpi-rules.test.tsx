@@ -40,6 +40,15 @@ const CURRENT_RULE = {
   validFrom: "2026-11-15",
   validTo: null,
 };
+const PREVIOUS_RULE = {
+  ...CURRENT_RULE,
+  ruleVersionId: 11,
+  targetValue: 90,
+  criticalValue: 70,
+  changeReason: "Meta aprobada previamente",
+  validFrom: "2026-11-01",
+  validTo: "2026-11-15",
+};
 
 let activeRule = CURRENT_RULE;
 
@@ -53,8 +62,8 @@ const HISTORY_RESPONSE = {
   code: "delivery_promise_compliance",
   entries: [{
     rule: CURRENT_RULE,
-    previous: null,
-    previousVersionId: null,
+    previous: PREVIOUS_RULE,
+    previousVersionId: PREVIOUS_RULE.ruleVersionId,
     createdBy: { id: 14, username: "sergio.mendoza" },
     createdAt: "2026-11-15T14:00:00.000Z",
     closedBy: { id: 18, username: "admin.dispatch" },
@@ -128,6 +137,9 @@ describe("ES-411 — Configuración KPI", () => {
     expect(screen.getByText("95 %")).toBeTruthy();
     expect(screen.getAllByText("No hay una regla vigente en este ámbito y fecha.")).toHaveLength(6);
     expect(screen.getAllByText(/tu usuario no tiene permiso/)).toHaveLength(7);
+    for (const label of ["En meta", "Alerta", "Crítico", "Sin datos", "Informativo"]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
     expect(screen.queryByRole("button", { name: /Editar regla de/ })).toBeNull();
     expect(getRequest).toHaveBeenCalledWith("/kpi-rules", expect.objectContaining({ params: expect.objectContaining({ date: boliviaToday() }) }));
   });
@@ -180,6 +192,10 @@ describe("ES-411 — Configuración KPI", () => {
 
     expect(await screen.findByText(/Configurada por sergio\.mendoza/)).toBeTruthy();
     expect(screen.getByText(/Se reemplazó por una versión posterior/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Regla anterior · versión #11" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Nueva regla · versión #12" })).toBeTruthy();
+    expect(screen.getByText("90 %")).toBeTruthy();
+    expect(screen.getByText("Meta aprobada previamente")).toBeTruthy();
     expect(getRequest).toHaveBeenCalledWith(
       "/kpi-rules/delivery_promise_compliance/history",
       expect.objectContaining({ params: undefined }),

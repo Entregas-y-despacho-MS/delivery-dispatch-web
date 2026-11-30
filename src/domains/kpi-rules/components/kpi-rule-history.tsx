@@ -2,7 +2,7 @@ import { History, LoaderCircle, RotateCw } from "lucide-react";
 
 import { useKpiRuleHistory } from "../hooks/use-kpi-rules";
 import { formatKpiDate, formatKpiDateTime, formatKpiValue, ruleScopeLabel } from "../kpi-rules.format";
-import type { KpiRuleItem, KpiRuleHistoryEntry } from "../types/kpi-rules.types";
+import type { KpiRuleHistoryEntry, KpiRuleItem, KpiRuleVersion } from "../types/kpi-rules.types";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { ErrorAlert } from "@/shared/components/feedback/error-alert";
 import { Button } from "@/shared/components/ui/button";
@@ -11,6 +11,35 @@ interface KpiRuleHistoryProps {
   item: KpiRuleItem;
   zoneId: number | null;
   open: boolean;
+}
+
+function RuleSnapshot({ title, rule, unit }: {
+  title: string;
+  rule: KpiRuleVersion;
+  unit: KpiRuleItem["unit"];
+}) {
+  return (
+    <section aria-label={title} className="space-y-3 rounded-lg border bg-muted/20 p-4">
+      <h5 className="font-semibold">{title}</h5>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div><dt className="text-xs text-muted-foreground">Meta</dt><dd className="text-sm font-medium">{formatKpiValue(rule.targetValue, unit)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Límite crítico</dt><dd className="text-sm font-medium">{formatKpiValue(rule.criticalValue, unit)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Muestra mínima</dt><dd className="text-sm font-medium">{rule.minSample.toLocaleString("es-BO")}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Período de evaluación</dt><dd className="text-sm font-medium">{rule.evaluationWindowDays} días</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Alerta adicional</dt><dd className="text-sm font-medium">
+          {rule.alertCountThreshold === null || rule.alertWindowDays === null
+            ? "No configurada"
+            : `${rule.alertCountThreshold} eventos en ${rule.alertWindowDays} días`}
+        </dd></div>
+        <div><dt className="text-xs text-muted-foreground">Vigente desde</dt><dd className="text-sm font-medium">{formatKpiDate(rule.validFrom)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Vigente hasta</dt><dd className="text-sm font-medium">{rule.validTo ? formatKpiDate(rule.validTo) : "Sin fecha de cierre"}</dd></div>
+        <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Motivo</dt><dd className="text-sm font-medium">{rule.changeReason}</dd></div>
+        {rule.exceptionJustification && (
+          <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Justificación de zona</dt><dd className="text-sm font-medium">{rule.exceptionJustification}</dd></div>
+        )}
+      </dl>
+    </section>
+  );
 }
 
 function HistoryEntry({ entry, unit }: { entry: KpiRuleHistoryEntry; unit: KpiRuleItem["unit"] }) {
@@ -32,32 +61,19 @@ function HistoryEntry({ entry, unit }: { entry: KpiRuleHistoryEntry; unit: KpiRu
           </span>
         </header>
 
-        <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div><dt className="text-xs text-muted-foreground">Meta</dt><dd className="text-sm font-medium">{formatKpiValue(rule.targetValue, unit)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Límite crítico</dt><dd className="text-sm font-medium">{formatKpiValue(rule.criticalValue, unit)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Muestra mínima</dt><dd className="text-sm font-medium">{rule.minSample.toLocaleString("es-BO")}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Período</dt><dd className="text-sm font-medium">{rule.evaluationWindowDays} días</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Alerta adicional</dt><dd className="text-sm font-medium">
-            {rule.alertCountThreshold === null || rule.alertWindowDays === null
-              ? "No configurada"
-              : `${rule.alertCountThreshold} eventos en ${rule.alertWindowDays} días`}
-          </dd></div>
-          <div><dt className="text-xs text-muted-foreground">Vigente desde</dt><dd className="text-sm font-medium">{formatKpiDate(rule.validFrom)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Vigencia</dt><dd className="text-sm font-medium">{rule.validTo ? `Deja de regir desde ${formatKpiDate(rule.validTo)}` : "Sigue vigente"}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Versión anterior</dt><dd className="text-sm font-medium">{entry.previousVersionId ? `#${entry.previousVersionId}` : "Primera versión"}</dd></div>
-        </dl>
+        <div className="grid gap-3 xl:grid-cols-2">
+          {entry.previous ? (
+            <RuleSnapshot title={`Regla anterior · versión #${entry.previous.ruleVersionId}`} rule={entry.previous} unit={unit} />
+          ) : (
+            <section aria-label="Regla anterior" className="rounded-lg border border-dashed p-4">
+              <h5 className="font-semibold">Regla anterior</h5>
+              <p className="mt-2 text-sm text-muted-foreground">Esta es la primera versión registrada para este ámbito.</p>
+            </section>
+          )}
+          <RuleSnapshot title={`Nueva regla · versión #${rule.ruleVersionId}`} rule={rule} unit={unit} />
+        </div>
 
         <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">Motivo del cambio</p>
-            <p className="mt-1 text-sm leading-5">{rule.changeReason}</p>
-          </div>
-          {rule.exceptionJustification && (
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Justificación de la excepción</p>
-              <p className="mt-1 text-sm leading-5">{rule.exceptionJustification}</p>
-            </div>
-          )}
           {entry.closedAt && (
             <div className="sm:col-span-2">
               <p className="text-xs font-medium text-muted-foreground">Cierre de la versión</p>

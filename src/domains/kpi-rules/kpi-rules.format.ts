@@ -6,11 +6,11 @@ export const KPI_STATUS_LEGEND: ReadonlyArray<{
   description: string;
   className: string;
 }> = [
-  { status: "on_target", label: "En meta", description: "El valor alcanza el objetivo.", className: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" },
-  { status: "warning", label: "Alerta", description: "El valor está entre la meta y el límite crítico.", className: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" },
-  { status: "critical", label: "Crítico", description: "El valor superó el límite crítico.", className: "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" },
-  { status: "no_data", label: "Sin datos", description: "La muestra o el valor no permite evaluar el KPI.", className: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200" },
-  { status: "informative", label: "Informativo", description: "No hay una regla vigente para ese ámbito y fecha.", className: "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200" },
+  { status: "on_target", label: "En meta", description: "El valor alcanza el objetivo.", className: "border-emerald-700 bg-emerald-700 text-white" },
+  { status: "warning", label: "Alerta", description: "El valor está entre la meta y el límite crítico.", className: "border-amber-700 bg-amber-700 text-white" },
+  { status: "critical", label: "Crítico", description: "El valor superó el límite crítico.", className: "border-rose-700 bg-rose-700 text-white" },
+  { status: "no_data", label: "Sin datos", description: "La muestra o el valor no permite evaluar el KPI.", className: "border-slate-600 bg-slate-600 text-white" },
+  { status: "informative", label: "Informativo", description: "No hay una regla vigente para ese ámbito y fecha.", className: "border-blue-700 bg-blue-700 text-white" },
 ];
 
 const STATUS_BY_ID = Object.fromEntries(KPI_STATUS_LEGEND.map((item) => [item.status, item])) as Record<KpiSemanticStatus, (typeof KPI_STATUS_LEGEND)[number]>;

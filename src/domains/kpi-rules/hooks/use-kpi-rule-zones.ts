@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { QUERY_POLICIES } from "@/shared/lib/query-policies";
-import { zonasService } from "@/domains/catalogos/services/zonas.service";
-import type { Zona } from "@/domains/catalogos/types/catalogos.types";
+import { zonasService, type Zona } from "@/domains/catalogos";
 
 const PAGE_SIZE = 100;
 const ZONES_KEY = ["kpi-rules", "delivery-zones"] as const;

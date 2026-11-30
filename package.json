@@ -31,7 +31,8 @@
     "test:excluidos-cotejo": "vitest run scripts/excluidos-cotejo.test.tsx",
     "test:seguimiento-en-vivo": "vitest run scripts/seguimiento-en-vivo.test.tsx",
     "test:mantenimiento-flota": "vitest run scripts/mantenimiento-flota.test.tsx",
-    "test:umbrales-alerta": "vitest run scripts/umbrales-alerta.test.tsx"
+    "test:umbrales-alerta": "vitest run scripts/umbrales-alerta.test.tsx",
+    "test:kpi-rules": "vitest run scripts/kpi-rules.test.tsx src/domains/kpi-rules/schemas/kpi-rule.schema.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

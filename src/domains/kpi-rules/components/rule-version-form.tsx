@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle, Save, TriangleAlert, X } from "lucide-react";
 import { useForm, type FieldPath } from "react-hook-form";
 
-import { formatKpiValue, unitLabel } from "../kpi-rules.format";
+import { unitLabel } from "../kpi-rules.format";
 import { formToKpiRulePayload, createKpiRuleSchema, ruleToFormValues, type KpiRuleFormValues } from "../schemas/kpi-rule.schema";
 import type { KpiRuleItem, KpiRuleVersion } from "../types/kpi-rules.types";
 import { parseApiError } from "@/shared/lib/api-error";
@@ -24,7 +24,23 @@ interface RuleVersionFormProps {
   onSave: (payload: CreateKpiRuleVersionPayload) => Promise<void>;
 }
 
-const NUMERIC_FIELDS = [
+type NumericFieldName =
+  | "targetValue"
+  | "criticalValue"
+  | "minSample"
+  | "evaluationWindowDays"
+  | "alertCountThreshold"
+  | "alertWindowDays";
+
+interface NumericField {
+  name: NumericFieldName;
+  label: string;
+  help: string;
+  integer?: boolean;
+  optional?: boolean;
+}
+
+const NUMERIC_FIELDS: readonly NumericField[] = [
   { name: "targetValue", label: "Meta", help: "Valor a partir del que el indicador está en meta." },
   { name: "criticalValue", label: "Límite crítico", help: "El límite debe quedar del lado desfavorable de la meta." },
   { name: "minSample", label: "Muestra mínima", help: "Mínimo de casos necesarios para evaluar el indicador.", integer: true },
@@ -126,7 +142,7 @@ export function RuleVersionForm({ item, rule, zoneId, zoneName, today, saving, o
                   type="text"
                   inputMode={numericInputMode}
                   autoComplete="off"
-                  placeholder={isValue ? `Ej.: ${formatKpiValue(90, item.unit)}` : undefined}
+                  placeholder={isValue ? "Ingresa un valor" : undefined}
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? `${id}-error` : `${id}-help`}
                   className={isValue ? "pr-28" : undefined}

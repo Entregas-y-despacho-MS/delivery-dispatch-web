@@ -4,7 +4,7 @@ import { Clock3, History, PencilLine } from "lucide-react";
 import { formatKpiDate, formatKpiValue, directionLabel, ruleScopeLabel } from "../kpi-rules.format";
 import type { KpiRuleItem } from "../types/kpi-rules.types";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader } from "@/shared/components/ui/card";
 
 interface KpiRuleCardProps {
   item: KpiRuleItem;
@@ -41,7 +41,7 @@ export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMess
               <span className="text-xs text-muted-foreground">Versión {rule.ruleVersionId}</span>
             )}
           </div>
-          <CardTitle id={headingId} className="text-lg leading-6">{item.name}</CardTitle>
+          <h3 id={headingId} className="text-lg font-semibold leading-6">{item.name}</h3>
           <CardDescription>
             {directionLabel(item.betterDirection)} · Unidad: {formatKpiValue(1, item.unit).replace(/^1\s*/, "")}
           </CardDescription>

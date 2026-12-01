@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.stubEnv("VITE_API_URL", "http://localhost:3001/api");
+const { default: api } = await import("@/shared/lib/axios");
+const { CalidadTablero } = await import("@/domains/indicadores");
+// oxlint-disable-next-line no-restricted-imports -- las pruebas revisan las reglas directamente.
+const reglas = await import("@/domains/indicadores/calidad.reglas");
+
+const REGLA = { ruleVersionId: 9, deliveryZoneId: null, targetValue: 5, criticalValue: 10, minSample: 30, evaluationWindowDays: 30, alertCountThreshold: null, alertWindowDays: null, changeReason: "x", exceptionJustification: null, validFrom: "2026-11-01", validTo: null };
+const evaluacion = (e: Record<string, unknown> = {}) => ({
+  code: "execution_incident_rate", betterDirection: "lower", day: "2026-11-30", zoneId: null, value: 8.3, sample: 348,
+  status: "informative", label: "Informativo", reason: "no_rule", detail: null, ruleVersionId: null, rule: null, ...e,
+});
+const conteo = (key: string, eventCount: number, dispatchCount: number) => ({ key, eventCount, dispatchCount });
+const reporte = (r: Record<string, unknown> = {}) => ({
+  period: { from: "2026-11-01", to: "2026-11-30", timeZone: "America/La_Paz" },
+  filters: { zoneId: null, causalClass: null, severity: null, countsAsAttempt: null },
+  kpi: { code: "execution_incident_rate", formula: "x", unit: "percent", numerator: 29, denominator: 348, n: 348, value: 8.3, available: true, reason: null, dateBasis: "execution_started_at" },
+  evaluation: evaluacion(),
+  summary: {
+    startedDispatchCount: 348, affectedDispatchCount: 29, eventCount: 33,
+    byCause: [conteo("customer", 11, 10), conteo("dispatch", 8, 8), conteo("vehicle", 6, 5), conteo("product", 4, 4), conteo("other", 4, 4)],
+    bySeverity: [conteo("low", 20, 18), conteo("high", 13, 12)],
+    countingAsAttempt: { eventCount: 15, dispatchCount: 14 }, notCountingAsAttempt: { eventCount: 18, dispatchCount: 17 },
+    reconstructedEventCount: 2, confirmedByVehicleFailureEventCount: 6, unattributedEventCount: 4,
+  },
+  events: {
+    data: [{ dispatchIncidentId: "i-1", dispatchId: 1319, occurredAt: "2026-11-20T15:00:00Z", executionStartedAt: "2026-11-20T13:00:00Z", reasonCode: "VEHICLE_BREAKDOWN", causalClass: "vehicle", confirmedByVehicleFailure: true, severity: "high", countsAsAttempt: true, reconstructed: false }],
+    meta: { page: 1, limit: 10, pages: 4, total: 33 },
+  },
+  sources: ["dispatch_incidents"],
+  ...r,
+});
+
+let respuesta: unknown;
+let get: ReturnType<typeof vi.fn>;
+const principales = () => get.mock.calls.map(([, c]) => c.params).filter((p) => p.limit === 10);
+
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-30T15:00:00Z"));
+});
+afterAll(() => vi.useRealTimers());
+beforeEach(() => {
+  respuesta = reporte();
+  get = vi.fn(async () => ({ data: respuesta }));
+  vi.spyOn(api, "get").mockImplementation(get as never);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function Ubicacion() {
+  return <output data-testid="ubicacion">{useLocation().search}</output>;
+}
+function abrir(ruta = "/app/reportes/calidad") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[ruta]}>
+        <CalidadTablero zonas={[{ id: 1, nombre: "Sur" }]} />
+        <Ubicacion />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+const tarjeta = () => screen.findByRole("region", { name: /KPI 03 Despachos con incidencia/ });
+
+describe("reglas de Calidad (ST-385.3)", () => {
+  it("parte el período en tramos que terminan hoy, sin pasar de 8", () => {
+    const tramos = reglas.tramosDelPeriodo("2026-11-01", "2026-11-30");
+    expect(tramos.length).toBeLessThanOrEqual(8);
+    expect(tramos[0].desde).toBe("2026-11-01");
+    expect(tramos.at(-1)?.hasta).toBe("2026-11-30");
+    expect(reglas.tramosDelPeriodo("2026-11-28", "2026-11-30")).toEqual([
+      { desde: "2026-11-28", hasta: "2026-11-28" }, { desde: "2026-11-29", hasta: "2026-11-29" }, { desde: "2026-11-30", hasta: "2026-11-30" },
+    ]);
+  });
+
+  it("filtros de la URL, frase y causa principal", () => {
+    const f = reglas.leerFiltrosCalidad(new URLSearchParams("zona=1&causa=vehicle&gravedad=high&intento=si&orden=asc&pagina=2"));
+    expect(reglas.paramsCalidad(f)).toEqual({ from: "2026-11-01", to: "2026-11-30", page: 2, limit: 10, order: "asc", zoneId: 1, causalClass: "vehicle", severity: "high", countsAsAttempt: true });
+    expect(reglas.leerFiltrosCalidad(new URLSearchParams("causa=marciano"))).toMatchObject({ causa: null });
+    expect(reglas.fraseCalidad(29, 348)).toBe("29 de 348 ejecutados tuvieron un problema");
+    expect(reglas.causaPrincipal(reporte().summary.byCause as never)).toBe("customer");
+  });
+});
+
+describe("dashboard Calidad (ST-385.3)", () => {
+  it("la tarjeta cuenta despachos únicos con n; sin meta queda Informativa", async () => {
+    abrir();
+    const kpi = await tarjeta();
+    expect(kpi.getAttribute("data-estado")).toBe("informative");
+    expect(within(kpi).getByText("8,3 %")).toBeTruthy();
+    expect(within(kpi).getByText("29 de 348 ejecutados tuvieron un problema")).toBeTruthy();
+    expect(within(kpi).getByText(/29 \/ 348 · n = 348/)).toBeTruthy();
+    expect(screen.getByText(/no se suman como si fueran pedidos diferentes/)).toBeTruthy();
+  });
+
+  it("con regla vigente usa el estado del back y sugiere atacar la causa principal", async () => {
+    respuesta = reporte({ evaluation: evaluacion({ status: "warning", label: "Alerta", reason: null, ruleVersionId: 9, rule: REGLA }) });
+    abrir();
+    const kpi = await tarjeta();
+    expect(kpi.getAttribute("data-estado")).toBe("warning");
+    expect(within(kpi).getByText(/Atacar la causa principal: cliente/)).toBeTruthy();
+  });
+
+  it("las barras muestran eventos por causa y gravedad; elegir una causa filtra todo", async () => {
+    const user = userEvent.setup();
+    abrir();
+    await tarjeta();
+    const causas = within(screen.getByLabelText("Por causa"));
+    expect(causas.getByRole("meter", { name: "Cliente" }).getAttribute("aria-valuenow")).toBe("11");
+    expect(within(screen.getByLabelText("Por gravedad")).getByRole("meter", { name: "Gravedad alta" }).getAttribute("aria-valuenow")).toBe("13");
+    await user.click(causas.getAllByRole("button", { name: "Ver casos" })[2]);
+    await waitFor(() => expect(principales().at(-1)).toMatchObject({ causalClass: "vehicle", page: 1 }));
+    expect(screen.getByTestId("ubicacion").textContent).toContain("causa=vehicle");
+    expect(within(await tarjeta()).getByText("Sin evaluar")).toBeTruthy();
+  });
+
+  it("N/D nunca es cero y los eventos abren su despacho", async () => {
+    respuesta = reporte({ kpi: { ...reporte().kpi, value: null, available: false, reason: "execution_start_not_recorded" } });
+    abrir();
+    const kpi = within(await tarjeta());
+    expect(kpi.getByText("N/D")).toBeTruthy();
+    const eventos = within(screen.getByRole("table", { name: "Eventos de incidencia" }));
+    expect(eventos.getByRole("link", { name: "#1319" }).getAttribute("href")).toBe("/app/despachos/1319");
+    expect(eventos.getByText("Intento fallido")).toBeTruthy();
+  });
+
+  it("la tendencia pide el mismo endpoint por tramos sin eventos", async () => {
+    abrir();
+    await tarjeta();
+    await waitFor(() => expect(get.mock.calls.filter(([, c]) => c.params.limit === 1).length).toBeGreaterThan(1));
+    const tramos = get.mock.calls.filter(([, c]) => c.params.limit === 1).map(([, c]) => c.params);
+    expect(tramos[0].from).toBe("2026-11-01");
+    expect(tramos.at(-1)?.to).toBe("2026-11-30");
+  });
+});

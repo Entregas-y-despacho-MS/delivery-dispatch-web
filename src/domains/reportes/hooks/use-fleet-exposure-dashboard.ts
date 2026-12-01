@@ -127,6 +127,9 @@ export function useFleetExposureDashboard({ enabled = true }: { enabled?: boolea
   const setWeek = useCallback((value: string) => updateFilters({ week: value }), [updateFilters]);
   const setVehicleType = useCallback((value: string) => updateFilters({ vehicleType: value }), [updateFilters]);
   const setShift = useCallback((value: ExposureShift | "") => updateFilters({ shift: value }), [updateFilters]);
+  const applyFilters = useCallback((values: { week: string; vehicleType: string; shift: ExposureShift | "" }) => {
+    updateFilters(values);
+  }, [updateFilters]);
 
   const refrescar = useCallback(async () => {
     await Promise.all([
@@ -148,6 +151,7 @@ export function useFleetExposureDashboard({ enabled = true }: { enabled?: boolea
     setWeek,
     setVehicleType,
     setShift,
+    applyFilters,
     setVehiclePage: (page: number) => setPage("vehiclePage", page),
     setDriverPage: (page: number) => setPage("driverPage", page),
     resumenAverias,

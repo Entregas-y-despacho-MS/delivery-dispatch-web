@@ -39,6 +39,11 @@ export interface FleetFailureEventsParams {
   limit: number;
 }
 
+export interface DelayCasesParams extends ExposurePageParams {
+  driverId: number;
+  cause?: DelayCause;
+}
+
 export interface ExposurePagination {
   page: number;
   limit: number;

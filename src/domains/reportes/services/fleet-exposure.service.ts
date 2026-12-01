@@ -1,6 +1,7 @@
 import api from "@/shared/lib/axios";
 import type {
   DelayCase,
+  DelayCasesParams,
   DriverDelayReport,
   DriverDelayRow,
   ExposureFilters,
@@ -62,7 +63,7 @@ export async function obtenerRetrasosPorRepartidor(params: ExposurePageParams, s
 }
 
 export async function obtenerCasosRetraso(
-  params: ExposurePageParams & { driverId: number },
+  params: DelayCasesParams,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<DelayCase>> {
   const { data } = await api.get<PaginatedResponse<DelayCase>>("/reports/driver-delays/cases", {

@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { PaginationControls } from "@/shared/components/common/pagination-controls";
+import { etiquetaEstadoMantenimiento, explicacionEvaluacion, muestraBaja } from "../../fleet-exposure.format";
 import type { ExposurePagination, FleetFailureEvent, FleetVehicle } from "../../types/fleet-exposure.types";
 import { useVehicleFailureEvents } from "../../hooks/use-fleet-exposure-dashboard";
 
@@ -104,7 +105,7 @@ function FailureEventRow({ event }: { event: FleetFailureEvent }) {
           {event.countsAsFailure ? "Sí" : "Excluido"}
         </Badge>
       </TableCell>
-      <TableCell>{event.maintenanceStatus ?? "—"}</TableCell>
+      <TableCell>{event.vehicleMaintenanceId === null ? "—" : etiquetaEstadoMantenimiento(event.maintenanceStatus)}</TableCell>
     </TableRow>
   );
 }
@@ -123,6 +124,7 @@ function VehicleFailureRow({
   onToggle: () => void;
 }) {
   const status = semanticStatus(vehicle.evaluation.status);
+  const explicacion = explicacionEvaluacion(vehicle.evaluation);
 
   return (
     <>
@@ -136,6 +138,7 @@ function VehicleFailureRow({
               className="size-8 shrink-0"
               aria-label={`${open ? "Ocultar" : "Ver"} eventos de ${vehicle.plate}`}
               aria-expanded={open}
+              aria-controls={open ? `vehicle-events-${vehicle.vehicleId}` : undefined}
               onClick={onToggle}
             >
               {open ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
@@ -160,21 +163,23 @@ function VehicleFailureRow({
           <div className="space-y-1">
             <Badge className={status.className}>{vehicle.evaluation.label || status.label}</Badge>
             <p className="text-xs text-muted-foreground">
-              {vehicle.value === null ? vehicle.evaluation.detail || "Muestra insuficiente (N/D)" : formatKpiValue(vehicle.value, "per_100_vehicle_days")}
+              {vehicle.value === null ? "N/D" : formatKpiValue(vehicle.value, "per_100_vehicle_days")}
+              {muestraBaja(vehicle.evaluation) && ` · muestra baja (${vehicle.evaluation.sample} jornadas)`}
             </p>
+            {vehicle.value === null && explicacion && <p className="max-w-48 text-xs text-muted-foreground">{explicacion}</p>}
           </div>
         </TableCell>
         <TableCell>
           <p>{formatKpiDateTime(vehicle.lastFailureAt)}</p>
           {vehicle.lastMaintenanceAt && (
             <p className="text-xs text-muted-foreground">
-              Mant.: {formatKpiDateTime(vehicle.lastMaintenanceAt)} · {vehicle.lastMaintenanceStatus ?? "sin estado"}
+              Mant.: {formatKpiDateTime(vehicle.lastMaintenanceAt)} · {etiquetaEstadoMantenimiento(vehicle.lastMaintenanceStatus)}
             </p>
           )}
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow>
+        <TableRow id={`vehicle-events-${vehicle.vehicleId}`}>
           <TableCell colSpan={7} className="bg-muted/20 px-5 py-3">
             <FailureEventList vehicleId={vehicle.vehicleId} plate={vehicle.plate} from={from} to={to} />
           </TableCell>

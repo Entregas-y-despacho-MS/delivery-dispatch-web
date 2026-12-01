@@ -74,7 +74,7 @@ export default function FlotaRendimientoPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Control · ES-403"
+        eyebrow="Control"
         title="Flota y repartidores"
         icon={BarChart3}
         description="Dos indicadores con tendencia diaria y evidencia separada por placa y por repartidor. Las tasas usan denominadores distintos."

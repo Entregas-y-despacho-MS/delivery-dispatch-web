@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { PaginationControls } from "@/shared/components/common/pagination-controls";
 import { useAuthStore } from "@/shared/store/use-auth-store";
+import { etiquetaEstadoDespacho, explicacionEvaluacion, muestraBaja } from "../../fleet-exposure.format";
 import type { DelayCase, DelayCause, DriverDelayRow, ExposurePagination } from "../../types/fleet-exposure.types";
 import { useDriverDelayCases } from "../../hooks/use-fleet-exposure-dashboard";
 
@@ -99,7 +100,7 @@ function DelayCaseRow({ item, canOpenDispatch }: { item: DelayCase; canOpenDispa
         <p className="text-xs text-muted-foreground">Ruta #{item.routeBatchId}</p>
       </TableCell>
       <TableCell>{item.zoneId ? `Zona ${item.zoneId}` : "Sin zona"} · {SHIFT_LABELS[item.shift]}</TableCell>
-      <TableCell>{item.status}</TableCell>
+      <TableCell>{etiquetaEstadoDespacho(item.status)}</TableCell>
       <TableCell>
         <Badge variant={item.cause === "driver_controllable" ? "destructive" : "outline"}>{CAUSE_LABELS[item.cause]}</Badge>
       </TableCell>
@@ -143,9 +144,11 @@ function DriverRow({
   onToggle: () => void;
 }) {
   const status = semanticStatus(driver.evaluation.status);
-  const sampleStatus = driver.evaluation.status === "no_data"
-    ? driver.evaluation.detail || "Muestra insuficiente; no se evalúa."
-    : `${driver.evaluation.sample} oportunidades en la muestra`;
+  // Bajo la muestra mínima no se muestra la tasa de la persona: con pocos casos un porcentaje engaña.
+  const sinComparar = muestraBaja(driver.evaluation);
+  const sampleStatus = sinComparar
+    ? `Muestra baja (${driver.evaluation.sample} oportunidades): no se calcula ni se compara su tasa.`
+    : explicacionEvaluacion(driver.evaluation, driver.nd) ?? `${driver.evaluation.sample} oportunidades en la muestra`;
 
   return (
     <>
@@ -159,6 +162,7 @@ function DriverRow({
               className="size-8 shrink-0"
               aria-label={`${open ? "Ocultar" : "Ver"} causas de ${driver.driverName}`}
               aria-expanded={open}
+              aria-controls={open ? `driver-cases-${driver.driverId}` : undefined}
               onClick={onToggle}
             >
               {open ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
@@ -173,15 +177,17 @@ function DriverRow({
         <TableCell>
           <div className="space-y-1">
             <Badge className={status.className}>{driver.evaluation.label || status.label}</Badge>
-            <p className="text-xs text-muted-foreground">
-              {driver.value === null ? "N/D" : formatKpiValue(driver.value, "percent")}
-            </p>
+            {!sinComparar && (
+              <p className="text-xs text-muted-foreground">
+                {driver.value === null ? "N/D" : formatKpiValue(driver.value, "percent")}
+              </p>
+            )}
             <p className="max-w-48 text-xs text-muted-foreground">{sampleStatus}</p>
           </div>
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow>
+        <TableRow id={`driver-cases-${driver.driverId}`}>
           <TableCell colSpan={6} className="bg-muted/20 px-5 py-3">
             <DriverDelayRowDetails driver={driver} filters={filters} canOpenDispatch={canOpenDispatch} />
           </TableCell>

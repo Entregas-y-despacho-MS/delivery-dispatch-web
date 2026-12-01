@@ -18,6 +18,7 @@ import {
   formatearDias,
   fraseCitas,
   fraseRma,
+  type PuntoTendenciaRma,
   type FiltrosRecojos,
 } from "../recojos.reglas";
 import type { CategoriaCita, CategoriaRma, ReporteCitasRecojo, ReporteRma } from "../types/recojos.types";
@@ -103,6 +104,7 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
             frase={datos && datos.value !== null ? fraseCitas(datos.numerator, datos.denominator) : undefined}
             detalle={datos ? `${etiquetaFechaBaseCitas(datos.dateBasis)} Muestra n = ${formatearEntero(datos.n)} citas vencidas elegibles · Los pendientes vencidos cuentan como falla.` : undefined}
             tendencia={tendencia}
+            tendenciaLabel={`Tendencia del porcentaje de citas cumplidas, de más antiguo a más reciente: ${tendencia.map((valor) => valor === null ? "sin datos" : formatearPorcentaje(valor)).join(", ")}.`}
             accion={datos && (datos.evaluation?.status === "critical" || datos.evaluation?.status === "warning") ? "Ajustar agenda y ruta de recojos" : null}
           />
           <Bloque titulo="Recojos · resultado de la cita" subtitulo={datos ? `${formatearEntero(datos.denominator)} citas vencidas, sin mezclar las futuras` : "Citas vencidas, sin mezclar las futuras"}>
@@ -184,7 +186,7 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
   consulta: Consulta<ReporteRma>;
   filtros: FiltrosRecojos;
   almacenes: OpcionIndicador[];
-  tendencia: (number | null)[];
+  tendencia: PuntoTendenciaRma[];
   onFiltro: (cambios: Partial<FiltrosRecojos>) => void;
   onPagina: (pagina: number) => void;
   onLimpiar: () => void;
@@ -226,7 +228,8 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
             sinEvaluacion={datos ? sinEvaluacion(datos.filtered, causaNdRecojos(datos.unavailableReason)) : undefined}
             frase={datos && datos.value !== null ? fraseRma(datos.n) : undefined}
             detalle={datos ? `${etiquetaFechaBaseRma(datos.dateBasis)} Muestra de la mediana: n = ${formatearEntero(datos.n)} RMA recibidas con reloj · ${detalleAbiertas(datos.open)}` : undefined}
-            tendencia={tendencia}
+            tendencia={tendencia.map(({ mediana }) => mediana)}
+            tendenciaLabel={`Tendencia de la mediana en días de RMA recibidas, de más antiguo a más reciente: ${tendencia.map(({ mediana }) => mediana === null ? "sin datos" : formatearDias(mediana)).join(", ")}.`}
             accion={datos && (datos.evaluation?.status === "critical" || datos.evaluation?.status === "warning") ? "Desbloquear retornos abiertos" : null}
           />
           <Bloque titulo="RMA · el trabajo que falta" subtitulo="Abiertas, fallidas y canceladas aprobadas en el período; no representan el backlog total">

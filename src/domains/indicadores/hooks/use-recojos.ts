@@ -58,7 +58,7 @@ export function useRecojos() {
     rma,
     almacenes: almacenes.data ?? [],
     tendenciaCitas: tendenciaCitas.map((q) => q.data?.value ?? null),
-    tendenciaRma: tendenciaRma.map((q) => q.data?.value ?? null),
+    tendenciaRma: tendenciaRma.map((q) => ({ mediana: q.data?.value ?? null, abiertas: q.data?.open.count ?? null })),
     actualizarPeriodo,
     actualizarCitas,
     actualizarRma,

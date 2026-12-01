@@ -141,8 +141,8 @@ describe("dashboard Recojos y devoluciones (ST-387.4)", () => {
     expect(within(siete).getByText("Meta 3,0 días · crítico 5,0 días · regla v3")).toBeTruthy();
     expect(within(seis).getByText(/fin de la ventana aceptada/i)).toBeTruthy();
     expect(within(siete).getByText(/recepción física.*aprobación de Inventarios/i)).toBeTruthy();
-    expect(within(seis).getByRole("img", { name: /tendencia de citas/i })).toBeTruthy();
-    expect(within(siete).getByRole("img", { name: /tendencia de mediana/i })).toBeTruthy();
+    expect(within(seis).getByRole("img", { name: /tendencia.*citas/i })).toBeTruthy();
+    expect(within(siete).getByRole("img", { name: /tendencia de la mediana/i })).toBeTruthy();
   });
 
   it("los abiertos no se esconden detrás de la mediana y cada caso abre su recojo", async () => {

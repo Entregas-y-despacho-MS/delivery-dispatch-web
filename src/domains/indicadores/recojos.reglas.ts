@@ -8,6 +8,23 @@ import type { CategoriaCita, CategoriaRma, ParamsCitas, ParamsRma } from "./type
 
 export const DETALLE_POR_PAGINA = 10;
 
+export interface PuntoTendenciaRma {
+  mediana: number | null;
+  abiertas: number | null;
+}
+
+/** No interpreta una mediana menor como progreso general cuando crece la cohorte abierta. */
+export function hayTendenciaMixtaRma(puntos: readonly PuntoTendenciaRma[]): boolean {
+  return puntos.some((actual, indice) => {
+    if (indice === 0) return false;
+    const anterior = puntos[indice - 1];
+    return anterior.mediana !== null && actual.mediana !== null
+      && anterior.abiertas !== null && actual.abiertas !== null
+      && actual.mediana < anterior.mediana
+      && actual.abiertas > anterior.abiertas;
+  });
+}
+
 /** Categorías de la cita: las cinco primeras forman el denominador; las demás quedan fuera de la tasa. */
 export const CATEGORIAS_CITA: Record<CategoriaCita, { etiqueta: string; color: string; enTasa: boolean }> = {
   onTime: { etiqueta: "A tiempo", color: "#1f9d86", enTasa: true },

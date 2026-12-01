@@ -1,4 +1,5 @@
 import { useRecojos } from "../hooks/use-recojos";
+import { hayTendenciaMixtaRma } from "../recojos.reglas";
 import { FiltrosIndicador, SelectorPeriodo } from "./filtros-indicador";
 import { SeccionCitas, SeccionRma } from "./recojos-secciones";
 
@@ -9,6 +10,7 @@ import { SeccionCitas, SeccionRma } from "./recojos-secciones";
 export function RecojosTablero() {
   const recojos = useRecojos();
   const { filtros, problema } = recojos;
+  const lecturaMixta = hayTendenciaMixtaRma(recojos.tendenciaRma);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -56,10 +58,15 @@ export function RecojosTablero() {
       )}
 
       <aside className="rounded-xl border-l-4 border-primary bg-primary/5 px-4 py-3 text-sm">
-        <p className="font-semibold text-primary">No confundir eventos</p>
+        <p className="font-semibold text-primary">Lectura conjunta de los dos relojes</p>
         <p className="text-muted-foreground">
-          El recojo se mide con la custodia del transportista contra la ventana aceptada. El ciclo RMA empieza con la aprobación de Inventarios y solo la recepción física en almacén lo termina.
+          El KPI 6 compara la custodia del transportista con la ventana aceptada. El KPI 7 mide días desde aprobación hasta recepción física; sus muestras y filtros son propios.
         </p>
+        {lecturaMixta && (
+          <p role="status" aria-label="Lectura mixta de mediana y RMA abiertas" className="mt-2 font-semibold">
+            La mediana baja en los tramos comparados, pero aumentan las RMA abiertas por cohorte: es una lectura mixta y no representa una mejora global. Las abiertas corresponden a aprobaciones del período y no representan todo el backlog.
+          </p>
+        )}
       </aside>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -37,8 +37,6 @@ function CaseList({
   const [page, setPage] = useState(1);
   const query = useDriverDelayCases({ ...filters, driverId: driver.driverId, page, limit: 10 }, true);
   const pagination = query.data?.meta;
-
-  useEffect(() => setPage(1), [driver.driverId, filters.from, filters.to, filters.shift, filters.vehicleType]);
 
   if (query.isPending && !query.data) {
     return <p className="py-3 text-sm text-muted-foreground" role="status">Cargando oportunidades de {driver.driverName}…</p>;
@@ -211,8 +209,6 @@ export function DriverDelayTable({
   const [expandedDriverId, setExpandedDriverId] = useState<number | null>(null);
   const roleId = useAuthStore((state) => state.user?.rol.id);
   const canOpenDispatch = hasRole(roleId, [ROLES.COORDINADOR, ROLES.SUPERVISOR]);
-
-  useEffect(() => setExpandedDriverId(null), [filters.from, filters.to, filters.shift, filters.vehicleType]);
 
   return (
     <Card className="min-w-0 border-border/80 shadow-sm">

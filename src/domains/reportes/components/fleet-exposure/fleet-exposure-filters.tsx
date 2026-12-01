@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { CalendarDays, Filter, RotateCw } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
@@ -39,10 +39,6 @@ export function FleetExposureFilters({
   refreshing,
 }: FleetExposureFiltersProps) {
   const [draft, setDraft] = useState<FleetExposureFilterValues>({ week, vehicleType, shift });
-
-  useEffect(() => {
-    setDraft({ week, vehicleType, shift });
-  }, [week, vehicleType, shift]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -76,7 +76,7 @@ function KpiExposureCard({
           <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">{noDataDescription}</p>
         )}
 
-        <dl className="grid grid-cols-2 gap-3 border-t pt-3">
+        <dl className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-3">
           {supportingValues.map(({ label, value: count }) => (
             <div key={label} className="space-y-1">
               <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -121,6 +121,7 @@ export function FleetExposureKpiCards({
         evaluation={retrasos.evaluation}
         sampleLabel={`${integerFormat.format(retrasos.opportunities)} oportunidades ejecutables · muestra del período`}
         supportingValues={[
+          { label: "Retrasos totales", value: retrasos.late },
           { label: "Atribuidos", value: retrasos.attributable },
           { label: "Retrasos sin causa", value: retrasos.unattributed },
         ]}

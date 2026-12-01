@@ -1,4 +1,5 @@
 import type { KpiSemanticStatus } from "@/domains/kpi-rules";
+import type { QueryParams } from "@/shared/lib/base.service";
 
 export type ExposureShift = "morning" | "afternoon";
 export type ExposureGranularity = "day" | "week";
@@ -19,7 +20,7 @@ export interface KpiEvaluation {
   sample: number;
 }
 
-export interface ExposureFilters {
+export interface ExposureFilters extends QueryParams {
   from: string;
   to: string;
   vehicleType?: string;
@@ -32,7 +33,7 @@ export interface ExposurePageParams extends ExposureFilters {
   limit: number;
 }
 
-export interface FleetFailureEventsParams {
+export interface FleetFailureEventsParams extends QueryParams {
   from: string;
   to: string;
   page: number;

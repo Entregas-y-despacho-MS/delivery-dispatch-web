@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
 
 import { formatKpiDateTime, formatKpiValue, semanticStatus } from "@/domains/kpi-rules";
@@ -39,8 +39,6 @@ function FailureEventList({
   const query = useVehicleFailureEvents(vehicleId, { from, to, page, limit: 5 }, true);
   const pagination = query.data?.meta;
 
-  useEffect(() => setPage(1), [from, to, vehicleId]);
-
   if (query.isPending && !query.data) {
     return <p className="py-3 text-sm text-muted-foreground" role="status">Cargando eventos de {plate}…</p>;
   }
@@ -60,7 +58,10 @@ function FailureEventList({
 
   return (
     <div className="space-y-3 py-2">
-      <p className="text-xs text-muted-foreground">Eventos registrados en el período. La columna “En la tasa” distingue las averías válidas de los registros excluidos.</p>
+      <p className="text-xs text-muted-foreground">
+        Historial completo de la placa dentro de la semana, de todas las clasificaciones. El servicio no recibe filtro de turno para eventos; el turno sí filtra los indicadores y la lista de placas.
+        La columna “En la tasa” distingue las averías válidas de los registros excluidos.
+      </p>
       <div className="overflow-x-auto rounded-lg border bg-background">
         <Table>
           <TableHeader>
@@ -201,8 +202,6 @@ export function FleetVehicleFailuresTable({
   onPageChange: (page: number) => void;
 }) {
   const [expandedVehicleId, setExpandedVehicleId] = useState<number | null>(null);
-
-  useEffect(() => setExpandedVehicleId(null), [from, to]);
 
   return (
     <Card className="min-w-0 border-border/80 shadow-sm">

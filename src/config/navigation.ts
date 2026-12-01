@@ -56,6 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
       navItem("incidencias", "Incidencias", AlertTriangle),
       navItem("reclamos", "Reclamos", MessageSquareWarning),
       navItem("reportes", "Reportes", BarChart3),
+      navItem("flotaRendimiento", "Flota y repartidores", BarChart3),
     ],
   },
   {
@@ -96,6 +97,7 @@ const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
       navItem("tablero", "Tablero", LayoutDashboard),
       navItem("despachos", "Despachos", ClipboardList),
       navItem("reportes", "Reportes", BarChart3),
+      navItem("flotaRendimiento", "Flota y repartidores", BarChart3),
       navItem("configuracion", "Configuración", SlidersHorizontal),
     ],
   },

@@ -25,13 +25,19 @@ function TrendCard({
   data,
   unit,
   valueLabel,
+  numeratorLabel,
+  sampleLabel,
+  secondaryCountLabel,
 }: {
   title: string;
   description: string;
   icon: LucideIcon;
-  data: { period: string; value: number | null }[];
+  data: { period: string; value: number | null; numerator: number; sample: number; secondaryCount?: number }[];
   unit: "per_100_vehicle_days" | "percentage";
   valueLabel: string;
+  numeratorLabel: string;
+  sampleLabel: string;
+  secondaryCountLabel?: string;
 }) {
   const validPoints = data.filter((point) => point.value !== null);
   const valueUnit = unit === "percentage" ? "percent" : unit;
@@ -100,6 +106,9 @@ function TrendCard({
                 <thead className="bg-muted/50 text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">Día</th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">{numeratorLabel}</th>
+                    {secondaryCountLabel && <th scope="col" className="px-3 py-2 text-right font-medium">{secondaryCountLabel}</th>}
+                    <th scope="col" className="px-3 py-2 text-right font-medium">{sampleLabel}</th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">{valueLabel}</th>
                   </tr>
                 </thead>
@@ -107,6 +116,9 @@ function TrendCard({
                   {data.map((point) => (
                     <tr key={point.period} className="border-t">
                       <th scope="row" className="px-3 py-2 font-normal">{formatKpiDate(point.period)}</th>
+                      <td className="px-3 py-2 text-right tabular-nums">{point.numerator}</td>
+                      {secondaryCountLabel && <td className="px-3 py-2 text-right tabular-nums">{point.secondaryCount ?? 0}</td>}
+                      <td className="px-3 py-2 text-right tabular-nums">{point.sample}</td>
                       <td className="px-3 py-2 text-right tabular-nums">
                         {point.value === null ? "N/D" : formatKpiValue(point.value, valueUnit)}
                       </td>
@@ -129,11 +141,25 @@ export function FleetExposureTrends({
   averias: FleetFailureReport;
   retrasos: DriverDelayReport;
 }) {
-  const failureData = averias.trend.map(({ period, value }) => ({ period, value }));
-  const delayData = retrasos.trend.map(({ period, value }) => ({ period, value }));
+  const failureData = averias.trend.map(({ period, value, failures, vehicleDays }) => ({
+    period,
+    value,
+    numerator: failures,
+    sample: vehicleDays,
+  }));
+  const delayData = retrasos.trend.map(({ period, value, attributable, opportunities, late }) => ({
+    period,
+    value,
+    numerator: attributable,
+    sample: opportunities,
+    secondaryCount: late,
+  }));
 
   return (
     <section aria-label="Tendencias comparables de los KPI" className="grid min-w-0 gap-4 xl:grid-cols-2">
+      <p className="text-sm text-muted-foreground xl:col-span-2">
+        Ambos gráficos usan los mismos días. Cada uno conserva su propia unidad y escala; sus tasas no se comparan como un solo indicador.
+      </p>
       <TrendCard
         title="Tendencia de averías"
         description="Fallas válidas por cada 100 jornadas-vehículo. Se excluyen mantenimiento rutinario, accidentes y registros anulados."
@@ -141,6 +167,8 @@ export function FleetExposureTrends({
         data={failureData}
         unit={averias.unit}
         valueLabel="Averías / 100 jornadas-vehículo"
+        numeratorLabel="Averías válidas"
+        sampleLabel="Jornadas-vehículo"
       />
       <TrendCard
         title="Tendencia de retrasos atribuibles"
@@ -149,6 +177,9 @@ export function FleetExposureTrends({
         data={delayData}
         unit={retrasos.unit}
         valueLabel="Retrasos atribuibles (%)"
+        numeratorLabel="Atribuidos"
+        sampleLabel="Oportunidades"
+        secondaryCountLabel="Retrasos totales"
       />
     </section>
   );

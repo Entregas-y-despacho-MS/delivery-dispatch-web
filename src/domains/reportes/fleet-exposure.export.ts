@@ -23,7 +23,7 @@ function fleetSummaryRows(data: FleetExposureExportData): Celda[][] {
   const failureEvaluation = data.averias.evaluation;
   const delayEvaluation = data.retrasos.evaluation;
   return [
-    ["KPI", "Valor", "Unidad", "Estado", "Muestra", "Numerador", "Registros sin atribuir / jornadas reconstruidas", "Nota"],
+    ["KPI", "Valor", "Unidad", "Estado", "Muestra", "Numerador", "Jornadas reconstruidas", "Sin atribuir", "Nota"],
     [
       "Averías durante la operación",
       data.averias.value,
@@ -32,6 +32,7 @@ function fleetSummaryRows(data: FleetExposureExportData): Celda[][] {
       data.averias.vehicleDays,
       data.averias.failures,
       data.averias.reconstructedDays,
+      null,
       data.averias.nd ? "N/D: no hubo jornadas-vehículo." : failureEvaluation.detail,
     ],
     [
@@ -41,6 +42,7 @@ function fleetSummaryRows(data: FleetExposureExportData): Celda[][] {
       statusLabel(delayEvaluation.status, delayEvaluation.label),
       data.retrasos.opportunities,
       data.retrasos.attributable,
+      null,
       data.retrasos.unattributed,
       data.retrasos.nd ? "N/D: no hubo oportunidades ejecutables." : delayEvaluation.detail,
     ],

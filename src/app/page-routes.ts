@@ -26,6 +26,7 @@ const RepartidoresPage = lazy(() => import("@/pages/dashboard/repartidores-page"
 const IncidenciasPage = lazy(() => import("@/pages/dashboard/incidencias-page"));
 const ReclamosPage = lazy(() => import("@/pages/dashboard/reclamos-page"));
 const ReportesPage = lazy(() => import("@/pages/dashboard/reportes-page"));
+const FlotaRendimientoPage = lazy(() => import("@/pages/dashboard/flota-rendimiento-page"));
 
 // ── Administración ──
 const UsuariosPage = lazy(() => import("@/pages/dashboard/usuarios-page"));
@@ -63,6 +64,7 @@ export const PAGE_ROUTES = [
   ["incidencias", IncidenciasPage],
   ["reclamos", ReclamosPage],
   ["reportes", ReportesPage],
+  ["flotaRendimiento", FlotaRendimientoPage],
   ["zonas", ZonasPage],
   ["nivelesServicio", NivelesServicioPage],
   ["motivosIncidencia", MotivosIncidenciaPage],

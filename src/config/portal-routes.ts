@@ -38,6 +38,7 @@ export const PORTAL_ROUTES = {
   // Bandeja de reclamos del CRM (ST-45.3): el back deja leer y trabajar a coordinador y supervisor.
   reclamos: { path: "reclamos", roles: BOTH },
   reportes: { path: "reportes", roles: BOTH },
+  flotaRendimiento: { path: "flota-rendimiento", roles: BOTH },
   zonas: { path: "catalogos/zonas", roles: COORDINATOR },
   nivelesServicio: { path: "catalogos/niveles-servicio", roles: COORDINATOR },
   motivosIncidencia: { path: "catalogos/motivos-incidencia", roles: COORDINATOR },

@@ -47,9 +47,12 @@ export interface ReporteOtd {
     n: number;
     percentage: number | null;
     notOnTimeCount: number;
+    invalidWindowCount: number;
     excludedCancellations: { count: number; reason: string };
+    unreconstructableCancellationCount: number;
     rescheduledPromiseCount: number;
   };
+  firstAttempt: PrimerIntentoOtd;
   empty: boolean;
   kpiCode: string | null;
   /** true si nivel o estado recortaron la cohorte: un corte no es el indicador y no se evalúa. */
@@ -79,6 +82,10 @@ export interface TendenciaOtd {
   to: string;
   granularity: GranularidadOtd;
   ruleVersion: string;
+  dateBasis: string;
+  timeZone: string;
+  asOf: string;
+  filters: FiltrosAplicadosOtd;
   unmeasurableCount: number;
   nd: NdOtd | null;
   total: GrupoOtd;
@@ -96,6 +103,10 @@ export interface DesgloseOtd {
   to: string;
   by: DimensionOtd;
   ruleVersion: string;
+  dateBasis: string;
+  timeZone: string;
+  asOf: string;
+  filters: FiltrosAplicadosOtd;
   unmeasurableCount: number;
   nd: NdOtd | null;
   total: GrupoOtd;
@@ -134,8 +145,29 @@ export interface CasosOtd {
   to: string;
   outcome: ResultadoCasoOtd | null;
   ruleVersion: string;
+  dateBasis: string;
+  timeZone: string;
+  asOf: string;
+  filters: FiltrosAplicadosOtd;
   data: CasoOtd[];
   meta: { page: number; limit: number; pages: number; total: number };
+}
+
+export interface PrimerIntentoOtd {
+  available: boolean;
+  reason: string | null;
+  numerator: number;
+  denominator: number;
+  n: number;
+  percentage: number | null;
+  onTimeCount: number;
+  lateCount: number;
+  deliveredWithoutWindowCount: number;
+  failedCount: number;
+  noAttemptYetCount: number;
+  notReconstructableCount: number;
+  dateBasis: string;
+  coverage: { from: string | null; complete: boolean };
 }
 
 /** Query común de /reports/otd y sus subrutas. */

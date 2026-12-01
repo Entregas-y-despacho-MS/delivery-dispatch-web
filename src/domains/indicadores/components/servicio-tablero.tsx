@@ -109,11 +109,26 @@ export function ServicioTablero() {
               tendencia={tendencia.data?.points.map((p) => p.percentage)}
               accion={accionSugerida(evaluacion?.status ?? null, clases)}
             />
-            <TendenciaServicio tendencia={tendencia.data} meta={meta} cargando={tendencia.isLoading} />
+            <TendenciaServicio
+              tendencia={tendencia.data}
+              meta={meta}
+              cargando={tendencia.isLoading}
+              error={tendencia.isError ? tendencia.error : null}
+              onReintentar={() => void tendencia.refetch()}
+              reintentando={tendencia.isFetching}
+            />
           </div>
           <div className="grid gap-5 xl:grid-cols-2">
             <FueraDePlazo clases={clases} cargando={resumen.isLoading} onVerCasos={(resultado) => servicio.abrirDetalle(resultado)} />
-            <ZonasPrioritarias desglose={porZona.data} meta={meta} cargando={porZona.isLoading} onElegirZona={(zona) => servicio.actualizar({ zona })} />
+            <ZonasPrioritarias
+              desglose={porZona.data}
+              meta={meta}
+              cargando={porZona.isLoading}
+              error={porZona.isError ? porZona.error : null}
+              onReintentar={() => void porZona.refetch()}
+              reintentando={porZona.isFetching}
+              onElegirZona={(zona) => servicio.actualizar({ zona })}
+            />
           </div>
           {filtros.detalle && (
             <ServicioCasos

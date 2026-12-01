@@ -1,8 +1,10 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { ErrorAlert } from "@/shared/components/feedback/error-alert";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { formatearDia, formatearEntero, formatearPorcentaje, ND } from "../indicadores.reglas";
+import { parseApiError } from "@/shared/lib/api-error";
+import { formatearDia, formatearEntero, formatearPorcentaje, mensajeErrorIndicador, ND } from "../indicadores.reglas";
 import { causaNdOtd, CLASES_OTD, fueraDePlazo, ordenarZonasPrioritarias } from "../servicio.reglas";
 import type { ClasesOtd, DesgloseOtd, GranularidadOtd, ResultadoCasoOtd, TendenciaOtd } from "../types/servicio.types";
 import { BarraClase } from "./barra-clase";
@@ -29,8 +31,22 @@ const etiquetaPeriodo = (periodo: string, granularidad: GranularidadOtd) =>
  * Tendencia del OTD por período de la promesa (ST-383.3). Los períodos N/D quedan como huecos, no como ceros.
  * La línea de meta aparece solo si hay una regla aprobada.
  */
-export function TendenciaServicio({ tendencia, meta, cargando }: { tendencia: TendenciaOtd | undefined; meta: number | null; cargando: boolean }) {
+export function TendenciaServicio({ tendencia, meta, cargando, error, onReintentar, reintentando }: {
+  tendencia: TendenciaOtd | undefined;
+  meta: number | null;
+  cargando: boolean;
+  error: unknown | null;
+  onReintentar: () => void;
+  reintentando: boolean;
+}) {
   const subtitulo = `Cohortes por fecha prometida${meta !== null ? ` · meta aprobada ${formatearPorcentaje(meta)}` : " · sin meta aprobada"}`;
+  if (error) {
+    return <Panel titulo="Tendencia de entregas puntuales" subtitulo={subtitulo}>
+      <ErrorAlert title="No pudimos cargar la tendencia del OTD" error={error}
+        description={mensajeErrorIndicador(parseApiError(error), "la tendencia del OTD")}
+        onRetry={onReintentar} isRetrying={reintentando} />
+    </Panel>;
+  }
   if (cargando || !tendencia) {
     return <Panel titulo="Tendencia de entregas puntuales" subtitulo={subtitulo}><Skeleton className="h-48 w-full" /></Panel>;
   }
@@ -100,13 +116,23 @@ export function FueraDePlazo({ clases, cargando, onVerCasos }: {
 }
 
 /** Zonas ordenadas por volumen y riesgo, no solo por porcentaje (ST-383.3). */
-export function ZonasPrioritarias({ desglose, meta, cargando, onElegirZona }: {
+export function ZonasPrioritarias({ desglose, meta, cargando, error, onReintentar, reintentando, onElegirZona }: {
   desglose: DesgloseOtd | undefined;
   meta: number | null;
   cargando: boolean;
+  error: unknown | null;
+  onReintentar: () => void;
+  reintentando: boolean;
   onElegirZona: (zona: number) => void;
 }) {
   const subtitulo = "Ordenadas por casos fuera de plazo y volumen, no solo por porcentaje";
+  if (error) {
+    return <Panel titulo="Zonas prioritarias" subtitulo={subtitulo}>
+      <ErrorAlert title="No pudimos cargar el desglose por zona" error={error}
+        description={mensajeErrorIndicador(parseApiError(error), "el desglose por zona")}
+        onRetry={onReintentar} isRetrying={reintentando} />
+    </Panel>;
+  }
   if (cargando || !desglose) return <Panel titulo="Zonas prioritarias" subtitulo={subtitulo}><Skeleton className="h-40 w-full" /></Panel>;
   const filas = ordenarZonasPrioritarias(desglose.rows);
   return (

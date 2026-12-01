@@ -71,3 +71,19 @@ export interface CreateKpiRuleVersionPayload {
   exceptionJustification?: string;
   validFrom: string;
 }
+
+/** POST /kpi-rules/:code/retire. Cierra la regla abierta de un ámbito sin reemplazarla: desde `validTo` el KPI queda Informativo. */
+export interface RetireKpiRulePayload {
+  /** Zona de la excepción; null es la regla global. */
+  deliveryZoneId: number | null;
+  /** Primer día sin regla (YYYY-MM-DD): hoy o después, y no antes de que la regla empiece. */
+  validTo: string;
+  reason: string;
+}
+
+export interface KpiRuleRetired {
+  code: string;
+  deliveryZoneId: number | null;
+  ruleVersionId: number;
+  validTo: string;
+}

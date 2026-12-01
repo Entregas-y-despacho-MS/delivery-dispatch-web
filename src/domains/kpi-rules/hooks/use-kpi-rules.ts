@@ -2,12 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { QUERY_POLICIES } from "@/shared/lib/query-policies";
-import type { CreateKpiRuleVersionPayload } from "../types/kpi-rules.types";
+import type { CreateKpiRuleVersionPayload, RetireKpiRulePayload } from "../types/kpi-rules.types";
 import {
   createKpiRuleVersion,
   getKpiRuleHistory,
   getKpiRulePermissions,
   listKpiRules,
+  retireKpiRule,
   type KpiRuleScopeQuery,
 } from "../services/kpi-rules.service";
 
@@ -58,6 +59,18 @@ export function useCreateKpiRuleVersion() {
         queryClient.invalidateQueries({ queryKey: kpiRuleQueryKeys.permissions }),
       ]);
       toast.success("Nueva versión de la regla guardada.");
+    },
+  });
+}
+
+/** Retira la regla abierta de un ámbito; el KPI queda Informativo desde la fecha indicada. */
+export function useRetireKpiRule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, payload }: { code: string; payload: RetireKpiRulePayload }) => retireKpiRule(code, payload),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: kpiRuleQueryKeys.all });
+      toast.success("Regla retirada. El indicador queda como informativo desde la fecha indicada.");
     },
   });
 }

@@ -4,6 +4,7 @@ import { Gauge, Settings2 } from "lucide-react";
 import { KpiRuleCard } from "./kpi-rule-card";
 import { KpiRuleHistory } from "./kpi-rule-history";
 import { KpiStatusLegend } from "./kpi-status-legend";
+import { RetireRuleForm } from "./retire-rule-form";
 import { RuleVersionForm } from "./rule-version-form";
 import { useKpiRuleZones } from "../hooks/use-kpi-rule-zones";
 import {
@@ -11,9 +12,10 @@ import {
   useCreateKpiRuleVersion,
   useKpiRulePermissions,
   useKpiRules,
+  useRetireKpiRule,
 } from "../hooks/use-kpi-rules";
 import { boliviaToday } from "../kpi-rules.format";
-import type { CreateKpiRuleVersionPayload } from "../types/kpi-rules.types";
+import type { CreateKpiRuleVersionPayload, RetireKpiRulePayload } from "../types/kpi-rules.types";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { ErrorAlert } from "@/shared/components/feedback/error-alert";
@@ -33,12 +35,15 @@ export function KpiRulesScreen() {
   const [zoneScope, setZoneScope] = useState(GLOBAL_SCOPE);
   const [editingCode, setEditingCode] = useState<string | null>(null);
   const [historyCode, setHistoryCode] = useState<string | null>(null);
+  const [retiringCode, setRetiringCode] = useState<string | null>(null);
   const selectedZoneId = parseZoneScope(zoneScope);
   const scope = useMemo(() => ({ zoneId: selectedZoneId, date: selectedDate }), [selectedZoneId, selectedDate]);
   const rules = useKpiRules(scope);
   const permissions = useKpiRulePermissions();
   const zones = useKpiRuleZones();
   const createVersion = useCreateKpiRuleVersion();
+  const retireRule = useRetireKpiRule();
+  const saving = createVersion.isPending || retireRule.isPending;
 
   const selectedZone = zones.data?.find((zone) => zone.id === selectedZoneId);
   const isHistoricalDate = selectedDate < today;
@@ -47,16 +52,34 @@ export function KpiRulesScreen() {
     if (!date) return;
     setSelectedDate(date);
     setEditingCode(null);
+    setRetiringCode(null);
   };
 
   const cambiarAmbito = (value: string) => {
     setZoneScope(value);
     setEditingCode(null);
+    setRetiringCode(null);
   };
 
   const guardarVersion = async (code: string, payload: CreateKpiRuleVersionPayload) => {
     await createVersion.mutateAsync({ code, payload });
     setEditingCode(null);
+  };
+
+  const retirarRegla = async (code: string, payload: RetireKpiRulePayload) => {
+    await retireRule.mutateAsync({ code, payload });
+    setRetiringCode(null);
+  };
+
+  // Editar y retirar son excluyentes: abrir uno cierra el otro.
+  const abrirEdicion = (code: string) => {
+    setRetiringCode(null);
+    setEditingCode(code);
+  };
+
+  const abrirRetiro = (code: string) => {
+    setEditingCode(null);
+    setRetiringCode(code);
   };
 
   return (
@@ -77,7 +100,7 @@ export function KpiRulesScreen() {
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               value={zoneScope}
               onChange={(event) => cambiarAmbito(event.target.value)}
-              disabled={zones.isPending || createVersion.isPending}
+              disabled={zones.isPending || saving}
               aria-describedby="kpi-scope-help"
             >
               <option value={GLOBAL_SCOPE}>Global</option>
@@ -93,7 +116,7 @@ export function KpiRulesScreen() {
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               value={selectedDate}
               onChange={(event) => cambiarFecha(event.target.value)}
-              disabled={createVersion.isPending}
+              disabled={saving}
             />
             <p className="text-xs text-muted-foreground">Las fechas pasadas son de consulta; las versiones nuevas rigen desde hoy o después.</p>
           </div>
@@ -168,6 +191,9 @@ export function KpiRulesScreen() {
                     ? undefined
                     : "Vista de solo lectura: tu usuario no tiene permiso para editar las reglas de este KPI.";
               const isEditing = editingCode === item.code;
+              // Solo se retira una regla abierta (sin fecha de fin); el back cierra la abierta del ámbito de la regla.
+              const openRule = item.rule && item.rule.validTo === null ? item.rule : null;
+              const isRetiring = retiringCode === item.code && openRule !== null;
               const isHistoryOpen = historyCode === item.code;
 
               return (
@@ -178,7 +204,8 @@ export function KpiRulesScreen() {
                     canEdit={canEdit}
                     historyOpen={isHistoryOpen}
                     readOnlyMessage={readOnlyMessage}
-                    onEdit={() => setEditingCode(item.code)}
+                    onEdit={() => abrirEdicion(item.code)}
+                    onRetire={openRule ? () => abrirRetiro(item.code) : undefined}
                     onToggleHistory={() => setHistoryCode(isHistoryOpen ? null : item.code)}
                   />
                   {isEditing && canEdit && (
@@ -192,6 +219,18 @@ export function KpiRulesScreen() {
                       saving={createVersion.isPending}
                       onCancel={() => setEditingCode(null)}
                       onSave={(payload) => guardarVersion(item.code, payload)}
+                    />
+                  )}
+                  {isRetiring && canEdit && openRule && (
+                    <RetireRuleForm
+                      key={`${item.code}-${zoneScope}-${openRule.ruleVersionId}`}
+                      item={item}
+                      rule={openRule}
+                      zoneName={selectedZone?.name}
+                      today={today}
+                      saving={retireRule.isPending}
+                      onCancel={() => setRetiringCode(null)}
+                      onRetire={(payload) => retirarRegla(item.code, payload)}
                     />
                   )}
                   <KpiRuleHistory item={item} zoneId={selectedZoneId} open={isHistoryOpen} />

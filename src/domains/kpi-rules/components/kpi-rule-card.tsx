@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Clock3, History, PencilLine } from "lucide-react";
+import { Archive, Clock3, History, PencilLine } from "lucide-react";
 
 import { formatKpiDate, formatKpiValue, directionLabel, ruleScopeLabel, semanticStatus } from "../kpi-rules.format";
 import type { KpiRuleItem } from "../types/kpi-rules.types";
@@ -14,6 +14,8 @@ interface KpiRuleCardProps {
   readOnlyMessage?: string;
   onEdit: () => void;
   onToggleHistory: () => void;
+  /** Solo se pasa cuando la regla mostrada sigue abierta y se puede retirar. */
+  onRetire?: () => void;
 }
 
 function RuleValue({ label, children }: { label: string; children: ReactNode }) {
@@ -28,7 +30,7 @@ function RuleValue({ label, children }: { label: string; children: ReactNode }) 
 /** Sin regla el KPI es Informativo: la etiqueta usa el mismo estilo que la leyenda de estados. */
 const INFORMATIVO = semanticStatus("informative");
 
-export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMessage, onEdit, onToggleHistory }: KpiRuleCardProps) {
+export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMessage, onEdit, onToggleHistory, onRetire }: KpiRuleCardProps) {
   const { rule } = item;
   const headingId = `kpi-rule-${item.code}`;
 
@@ -53,6 +55,11 @@ export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMess
           {canEdit && (
             <Button type="button" size="sm" onClick={onEdit} aria-label={`Editar regla de ${item.name}`}>
               <PencilLine aria-hidden /> <span className="hidden sm:inline">Editar regla</span><span className="sm:hidden">Editar</span>
+            </Button>
+          )}
+          {canEdit && onRetire && (
+            <Button type="button" size="sm" variant="outline" onClick={onRetire} aria-label={`Retirar regla de ${item.name}`}>
+              <Archive aria-hidden /> <span className="hidden sm:inline">Retirar</span>
             </Button>
           )}
           <Button

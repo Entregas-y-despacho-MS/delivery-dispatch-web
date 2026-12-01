@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, Ban, CalendarClock, FileSearch, PackageSearch } from "lucide-react";
 
 import { useMotivosReprogramacion } from "@/domains/catalogos";
@@ -25,6 +25,7 @@ import { parseApiError } from "@/shared/lib/api-error";
 import { ROLES, hasRole } from "@/config/roles";
 import { RequireRole } from "@/shared/guards/require-role";
 import { useAuthStore } from "@/shared/store/use-auth-store";
+import { recuperarRutaPlanificacion } from "./retorno-planificacion";
 
 const MOTIVOS_PARAMS = { page: 1, limit: 100, active: true };
 /** Valor por defecto de max_delivery_attempts si el parámetro todavía no está definido. */
@@ -35,11 +36,13 @@ const LIMITE_POR_DEFECTO = 3;
  * cancelación antes de que salga la ruta (ST-241.4).
  */
 export default function DespachoDetallePage() {
+  const location = useLocation();
   const roleId = useAuthStore((state) => state.user?.rol.id);
   const { id } = useParams<{ id: string }>();
   const despachoId = Number(id);
   const valido = Number.isInteger(despachoId) && despachoId > 0;
   const detalle = useDespachoDetalle(valido ? despachoId : null);
+  const returnTo = recuperarRutaPlanificacion(new URLSearchParams(location.search).get("returnTo"));
   const [reprogramando, setReprogramando] = useState(false);
   const noExiste = !valido || (detalle.isError && parseApiError(detalle.error).status === 404);
 
@@ -75,7 +78,7 @@ export default function DespachoDetallePage() {
         description="Trazabilidad completa del pedido: datos, línea de tiempo, evidencias e incidencias."
       />
       <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link to="/app/tablero"><ArrowLeft aria-hidden /> Volver al tablero</Link>
+        <Link to={returnTo ?? "/app/tablero"}><ArrowLeft aria-hidden /> {returnTo ? "Volver a Planificación" : "Volver al tablero"}</Link>
       </Button>
 
       <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">

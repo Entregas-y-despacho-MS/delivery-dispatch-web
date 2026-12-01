@@ -28,6 +28,7 @@ const ReclamosPage = lazy(() => import("@/pages/dashboard/reclamos-page"));
 const RecojosRmaPage = lazy(() => import("@/pages/dashboard/recojos-rma-page"));
 const CalidadPage = lazy(() => import("@/pages/dashboard/calidad-page"));
 const ServicioPage = lazy(() => import("@/pages/dashboard/servicio-page"));
+const PlanificacionKpiPage = lazy(() => import("@/pages/dashboard/planificacion-kpi-page"));
 const ReportesPage = lazy(() => import("@/pages/dashboard/reportes-page"));
 const FlotaRendimientoPage = lazy(() => import("@/pages/dashboard/flota-rendimiento-page"));
 
@@ -68,6 +69,7 @@ export const PAGE_ROUTES = [
   ["reclamos", ReclamosPage],
   ["reportes", ReportesPage],
   ["servicio", ServicioPage],
+  ["planificacionKpi", PlanificacionKpiPage],
   ["calidad", CalidadPage],
   ["recojosRma", RecojosRmaPage],
   ["flotaRendimiento", FlotaRendimientoPage],

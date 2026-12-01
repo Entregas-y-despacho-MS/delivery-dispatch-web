@@ -216,6 +216,7 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
         <div className={consulta.isPlaceholderData ? "space-y-4 opacity-60" : "space-y-4"} aria-busy={consulta.isFetching}>
           <TarjetaKpi
             codigo="KPI 07"
+            formatoMeta={formatearDias}
             titulo="Ciclo físico de RMA"
             valor={datos ? formatearDias(datos.value) : ND}
             cargando={consulta.isLoading}

@@ -3,7 +3,7 @@ import {
   Map, Truck, Users, AlertTriangle, BarChart3,
   UserCog, MapPin, Gauge, ListX, CalendarClock, CarFront,
   PanelsTopLeft, SlidersHorizontal, History, ScrollText, type LucideIcon,
-  MessageSquareWarning, Timer, ShieldAlert,
+  MessageSquareWarning, Timer, ShieldAlert, ArrowLeftRight,
 } from "lucide-react";
 import { PORTAL_ROUTES, portalHref, type PortalRouteKey } from "@/config/portal-routes";
 import { hasRole, ROLES, type RoleId } from "@/config/roles";
@@ -58,6 +58,7 @@ export const NAV_GROUPS: NavGroup[] = [
       navItem("reportes", "Reportes", BarChart3),
       navItem("servicio", "Servicio y promesas", Timer),
       navItem("calidad", "Calidad e incidencias", ShieldAlert),
+      navItem("recojosRma", "Recojos y RMA", ArrowLeftRight),
     ],
   },
   {
@@ -100,6 +101,7 @@ const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
       navItem("reportes", "Reportes", BarChart3),
       navItem("servicio", "Servicio y promesas", Timer),
       navItem("calidad", "Calidad e incidencias", ShieldAlert),
+      navItem("recojosRma", "Recojos y RMA", ArrowLeftRight),
       navItem("configuracion", "Configuración", SlidersHorizontal),
     ],
   },

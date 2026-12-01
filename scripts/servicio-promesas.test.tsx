@@ -125,6 +125,7 @@ describe("dashboard Servicio y promesas (ST-383.3)", () => {
     expect(kpi.getByText("82 de cada 100 promesas se cumplieron")).toBeTruthy();
     expect(kpi.getByText(/314 a tiempo \/ 382 promesas vencidas · n = 382/)).toBeTruthy();
     expect(kpi.getByText(/no hay una meta aprobada/)).toBeTruthy();
+    expect(kpi.getByText("Sin meta aprobada")).toBeTruthy();
     expect((await tarjeta()).getAttribute("data-estado")).toBe("informative");
     expect(screen.getByText(/sin meta aprobada/)).toBeTruthy();
     expect(pedidos("/reports/otd")[0]).toEqual({ from: "2026-11-01", to: "2026-11-30", basis: "promise" });
@@ -138,6 +139,9 @@ describe("dashboard Servicio y promesas (ST-383.3)", () => {
     expect(within(kpi).getByText("Crítico")).toBeTruthy();
     expect(within(kpi).getByText(/Cerrar los abiertos vencidos/)).toBeTruthy();
     expect(await screen.findByText(/meta aprobada 90,0 %/)).toBeTruthy();
+    // ST-388.4: la regla que decidió el color se ve en texto y se puede abrir.
+    expect(within(kpi).getByText("Meta 90,0 % · crítico 80,0 % · regla v7")).toBeTruthy();
+    expect(within(kpi).getByRole("link", { name: /Ver reglas KPI/ }).getAttribute("href")).toBe("/app/configuracion/kpis");
     const sur = within(screen.getByRole("table", { name: "OTD por zona" })).getAllByRole("row")[1];
     expect(within(sur).getByText("76,8 %").className).toContain("text-destructive");
   });

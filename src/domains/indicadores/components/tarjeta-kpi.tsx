@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Settings2 } from "lucide-react";
 
 import { semanticStatus, type KpiSemanticStatus } from "@/domains/kpi-rules";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
-import { motivoEstado } from "../indicadores.reglas";
+import { formatearPorcentaje, motivoEstado } from "../indicadores.reglas";
 import type { EvaluacionKpi } from "../types/kpi.types";
 
 /** Línea chica de tendencia dentro de la tarjeta. Los puntos N/D cortan la línea en vez de caer a cero. */
@@ -61,18 +62,24 @@ interface TarjetaKpiProps {
   tendencia?: readonly (number | null)[];
   accion?: string | null;
   cargando?: boolean;
+  /** Cómo se escriben la meta y el límite de la regla («82,0 %», «3,0 días»). Por defecto, porcentaje. */
+  formatoMeta?: (valor: number) => string;
 }
+
+/** Dónde se consultan y editan las reglas (ES-388): coordinador y supervisor la pueden leer. */
+const RUTA_REGLAS = "/app/configuracion/kpis";
 
 /**
  * Tarjeta principal de un indicador (ES-383/385/387): color sólido semántico que decide el back (ES-388), etiqueta
  * en texto, valor, lectura, numerador/denominador y tendencia. Sin meta aprobada queda en Informativo.
  */
-export function TarjetaKpi({ codigo, titulo, valor, frase, detalle, evaluacion, sinEvaluacion, tendencia, accion, cargando }: TarjetaKpiProps) {
+export function TarjetaKpi({ codigo, titulo, valor, frase, detalle, evaluacion, sinEvaluacion, tendencia, accion, cargando, formatoMeta = formatearPorcentaje }: TarjetaKpiProps) {
   if (cargando) return <Skeleton className="h-56 w-full rounded-2xl" aria-label={`Cargando ${titulo}`} />;
   const estado: KpiSemanticStatus = evaluacion?.status ?? "informative";
   const leyenda = semanticStatus(estado);
   const etiqueta = evaluacion?.label ?? (sinEvaluacion ? "Sin evaluar" : leyenda.label);
   const motivo = evaluacion ? motivoEstado(evaluacion) : sinEvaluacion ?? null;
+  const regla = evaluacion?.rule ?? null;
   return (
     <section
       className={cn("relative flex flex-col gap-3 overflow-hidden rounded-2xl border p-5 shadow-sm", leyenda.className)}
@@ -88,8 +95,16 @@ export function TarjetaKpi({ codigo, titulo, valor, frase, detalle, evaluacion, 
         {tendencia && <MiniTendencia valores={tendencia} className="text-white/90" />}
       </div>
       {frase && <p className="text-sm font-semibold">{frase}</p>}
-      {detalle && <p className="text-xs text-white/90">{detalle}</p>}
-      {motivo && <p className="text-xs text-white/90">{motivo}</p>}
+      {detalle && <p className="text-xs">{detalle}</p>}
+      {motivo && <p className="text-xs">{motivo}</p>}
+      <p className="flex flex-wrap items-center gap-x-2 text-xs">
+        {regla
+          ? <span>{`Meta ${formatoMeta(regla.targetValue)} · crítico ${formatoMeta(regla.criticalValue)} · regla v${regla.ruleVersionId}`}</span>
+          : <span>Sin meta aprobada</span>}
+        <Link to={RUTA_REGLAS} className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+          <Settings2 className="size-3" aria-hidden /> Ver reglas KPI
+        </Link>
+      </p>
       {accion && (
         <p className="mt-auto flex items-center gap-1 border-t border-white/40 pt-3 text-xs font-semibold">
           ACCIÓN <ArrowRight className="size-3.5" aria-hidden /> {accion}

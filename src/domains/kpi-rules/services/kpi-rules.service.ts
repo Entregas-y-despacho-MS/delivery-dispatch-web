@@ -3,8 +3,10 @@ import type {
   CreateKpiRuleVersionPayload,
   KpiRuleHistoryResponse,
   KpiRulePermissions,
+  KpiRuleRetired,
   KpiRuleVersion,
   KpiRulesResponse,
+  RetireKpiRulePayload,
 } from "../types/kpi-rules.types";
 
 const ENDPOINT = "/kpi-rules";
@@ -64,6 +66,15 @@ export async function createKpiRuleVersion(
 ): Promise<KpiRuleVersion> {
   const { data } = await api.post<KpiRuleVersion>(
     `${ENDPOINT}/${encodeURIComponent(code)}/versions`,
+    payload,
+    REQUEST_OPTIONS,
+  );
+  return data;
+}
+
+export async function retireKpiRule(code: string, payload: RetireKpiRulePayload): Promise<KpiRuleRetired> {
+  const { data } = await api.post<KpiRuleRetired>(
+    `${ENDPOINT}/${encodeURIComponent(code)}/retire`,
     payload,
     REQUEST_OPTIONS,
   );

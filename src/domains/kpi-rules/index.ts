@@ -2,6 +2,7 @@ export { KpiRuleCard } from "./components/kpi-rule-card";
 export { KpiRuleHistory } from "./components/kpi-rule-history";
 export { KpiRulesScreen } from "./components/kpi-rules-screen";
 export { KpiStatusLegend } from "./components/kpi-status-legend";
+export { RetireRuleForm } from "./components/retire-rule-form";
 export { RuleVersionForm } from "./components/rule-version-form";
 export {
   canEditKpiRule,
@@ -9,6 +10,7 @@ export {
   useKpiRuleHistory,
   useKpiRulePermissions,
   useKpiRules,
+  useRetireKpiRule,
 } from "./hooks/use-kpi-rules";
 export { useKpiRuleZones } from "./hooks/use-kpi-rule-zones";
 export {
@@ -34,8 +36,10 @@ export type {
   KpiRuleHistoryEntry,
   KpiRuleHistoryResponse,
   KpiRuleItem,
+  KpiRuleRetired,
   KpiRulePermissions,
   KpiRuleVersion,
   KpiRulesResponse,
   KpiSemanticStatus,
+  RetireKpiRulePayload,
 } from "./types/kpi-rules.types";

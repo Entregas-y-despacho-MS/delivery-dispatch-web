@@ -70,10 +70,14 @@ function mensajeErrorServidor(error: unknown): { field?: FieldPath<KpiRuleFormVa
   }
 }
 
+/**
+ * Error de un campo. Sin `role="alert"`: con validación onChange se anunciaría en cada tecla. El campo lo enlaza con
+ * `aria-describedby` y `aria-invalid`, así se lee al enfocarlo; el resumen de envío sí es una alerta.
+ */
 function FormFieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={`${id}-error`} role="alert" className="flex items-start gap-1.5 text-sm text-destructive">
+    <p id={`${id}-error`} className="flex items-start gap-1.5 text-sm text-destructive">
       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {message}
     </p>
   );

@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { formatKpiDate } from "@/domains/kpi-rules";
+import { isoWeekRange } from "../../fleet-exposure.rules";
 import type { ExposureShift } from "../../types/fleet-exposure.types";
 
 export interface FleetExposureFilterValues {
@@ -39,10 +40,18 @@ export function FleetExposureFilters({
   refreshing,
 }: FleetExposureFiltersProps) {
   const [draft, setDraft] = useState<FleetExposureFilterValues>({ week, vehicleType, shift });
+  const [weekError, setWeekError] = useState<string | null>(null);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onApply({ ...draft, vehicleType: draft.vehicleType.trim() });
+    // Firefox y Safari no tienen selector de semana: el campo queda como texto y hay que validarlo aquí.
+    const semana = draft.week.trim().toUpperCase();
+    if (!isoWeekRange(semana)) {
+      setWeekError("Escribe la semana como año-W-número, por ejemplo 2026-W48.");
+      return;
+    }
+    setWeekError(null);
+    onApply({ ...draft, week: semana, vehicleType: draft.vehicleType.trim() });
   };
 
   return (
@@ -63,16 +72,25 @@ export function FleetExposureFilters({
       </CardHeader>
 
       <CardContent className="p-5">
-        <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.1fr_1fr_1fr_auto] xl:items-end">
+        <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.1fr_1fr_1fr_auto] xl:items-end">
           <div className="space-y-2">
             <label htmlFor="fleet-exposure-week" className="text-sm font-medium">Semana</label>
             <Input
               id="fleet-exposure-week"
               type="week"
               value={draft.week}
-              onChange={(event) => setDraft((current) => ({ ...current, week: event.target.value }))}
+              placeholder="2026-W48"
+              aria-invalid={Boolean(weekError)}
+              aria-describedby={weekError ? "fleet-exposure-week-error" : "fleet-exposure-week-help"}
+              onChange={(event) => {
+                setWeekError(null);
+                setDraft((current) => ({ ...current, week: event.target.value }));
+              }}
               required
             />
+            {weekError
+              ? <p id="fleet-exposure-week-error" className="text-xs text-destructive">{weekError}</p>
+              : <p id="fleet-exposure-week-help" className="text-xs text-muted-foreground">Semana de lunes a domingo (ej. 2026-W48).</p>}
           </div>
 
           <div className="space-y-2">
@@ -105,7 +123,7 @@ export function FleetExposureFilters({
           </div>
 
           <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1 xl:justify-end">
-            <Button type="submit" className="min-w-36" disabled={!draft.week}>
+            <Button type="submit" className="min-w-36">
               Aplicar filtros
             </Button>
             <Button type="button" variant="outline" onClick={onRefresh} disabled={refreshing} aria-label="Actualizar indicadores">

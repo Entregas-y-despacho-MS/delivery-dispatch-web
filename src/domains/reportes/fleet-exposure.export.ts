@@ -1,4 +1,5 @@
-import { semanticStatus } from "@/domains/kpi-rules";
+import { formatKpiDateTime, semanticStatus } from "@/domains/kpi-rules";
+import { etiquetaEstadoMantenimiento, explicacionEvaluacion, muestraBaja } from "./fleet-exposure.format";
 import type { Celda } from "./reportes.exportar";
 import { celdaCsv } from "./reportes.exportar";
 import type { HojaXlsx } from "./reportes.xlsx";
@@ -33,7 +34,7 @@ function fleetSummaryRows(data: FleetExposureExportData): Celda[][] {
       data.averias.failures,
       data.averias.reconstructedDays,
       null,
-      data.averias.nd ? "N/D: no hubo jornadas-vehículo." : failureEvaluation.detail,
+      explicacionEvaluacion(failureEvaluation, data.averias.nd),
     ],
     [
       "Retrasos atribuibles al repartidor",
@@ -44,7 +45,7 @@ function fleetSummaryRows(data: FleetExposureExportData): Celda[][] {
       data.retrasos.attributable,
       null,
       data.retrasos.unattributed,
-      data.retrasos.nd ? "N/D: no hubo oportunidades ejecutables." : delayEvaluation.detail,
+      explicacionEvaluacion(delayEvaluation, data.retrasos.nd),
     ],
     [],
     ["Averías excluidas de la tasa", "Cantidad"],
@@ -78,15 +79,16 @@ function vehicleRows(vehicles: readonly FleetVehicle[]): Celda[][] {
       vehicle.openInspectionAlert ? "Sí" : "No",
       vehicle.value,
       statusLabel(vehicle.evaluation.status, vehicle.evaluation.label),
-      vehicle.lastFailureAt,
-      vehicle.lastMaintenanceStatus,
+      vehicle.lastFailureAt ? formatKpiDateTime(vehicle.lastFailureAt) : null,
+      vehicle.lastMaintenanceAt ? etiquetaEstadoMantenimiento(vehicle.lastMaintenanceStatus) : null,
     ]),
   ];
 }
 
 function driverRows(drivers: readonly DriverDelayRow[]): Celda[][] {
   return [
-    ["Repartidor", "Oportunidades ejecutables", "Retrasos", "Atribuidos", "Sin atribuir", "Muestra evaluada", "Tasa (%)", "Estado KPI"],
+    ["Repartidor", "Oportunidades ejecutables", "Retrasos", "Atribuidos", "Sin atribuir", "Muestra evaluada", "Tasa (%)", "Estado KPI", "Nota"],
+    // Bajo la muestra mínima la tasa de una persona no se exporta: igual que en pantalla, no se compara.
     ...drivers.map((driver) => [
       driver.driverName,
       driver.opportunities,
@@ -94,8 +96,9 @@ function driverRows(drivers: readonly DriverDelayRow[]): Celda[][] {
       driver.attributable,
       driver.unattributed,
       driver.evaluation.sample,
-      driver.value,
+      muestraBaja(driver.evaluation) ? null : driver.value,
       statusLabel(driver.evaluation.status, driver.evaluation.label),
+      muestraBaja(driver.evaluation) ? "Muestra baja: no se calcula ni se compara su tasa." : explicacionEvaluacion(driver.evaluation, driver.nd),
     ]),
   ];
 }
@@ -108,6 +111,7 @@ function filterRows(data: FleetExposureExportData): Celda[][] {
     ["Tipo de vehículo", data.vehicleType || "Todos"],
     ["Turno", data.shift || "Todos"],
     ["Cobertura de tablas", "Filas de la página actualmente visible; no incluye el detalle desplegable."],
+    ["Uso", "Datos personales de uso interno. Una tasa por sí sola no decide acciones laborales."],
   ];
 }
 

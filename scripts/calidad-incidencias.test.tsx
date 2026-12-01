@@ -126,12 +126,16 @@ describe("dashboard Calidad (ST-385.3)", () => {
     const user = userEvent.setup();
     abrir();
     await tarjeta();
-    const causas = within(screen.getByLabelText("Por causa"));
+    const causas = within(screen.getByRole("group", { name: "Eventos por causa" }));
     expect(causas.getByRole("meter", { name: "Cliente" }).getAttribute("aria-valuenow")).toBe("11");
     expect(causas.getByRole("meter", { name: "Cliente" }).getAttribute("aria-valuetext")).toBe("11 eventos");
     expect(screen.getByRole("group", { name: "Eventos por causa" })).toBeTruthy();
-    expect(within(screen.getByLabelText("Por gravedad")).getByRole("meter", { name: "Gravedad alta" }).getAttribute("aria-valuenow")).toBe("13");
+    const gravedades = within(screen.getByRole("group", { name: "Eventos por gravedad" }));
+    expect(gravedades.getByRole("meter", { name: "Gravedad alta" }).getAttribute("aria-valuenow")).toBe("13");
+    expect(gravedades.getByRole("meter", { name: "Gravedad alta" }).getAttribute("aria-valuetext")).toBe("13 eventos");
     expect(screen.getByRole("columnheader", { name: "Motivo" }).getAttribute("scope")).toBe("col");
+    expect(screen.getByRole("columnheader", { name: "Momento" }).getAttribute("aria-sort")).toBe("descending");
+    expect(screen.getByRole("button", { name: /Ordenar por momento: más antiguas primero/ })).toBeTruthy();
     await user.click(causas.getAllByRole("button", { name: "Ver casos" })[2]);
     await waitFor(() => expect(principales().at(-1)).toMatchObject({ causalClass: "vehicle", page: 1 }));
     expect(screen.getByTestId("ubicacion").textContent).toContain("causa=vehicle");

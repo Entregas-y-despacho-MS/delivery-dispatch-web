@@ -1,5 +1,11 @@
 /** Barra horizontal con su cantidad: proporción respecto del total, nunca una escala inventada. */
-export function BarraClase({ etiqueta, cantidad, total, color }: { etiqueta: string; cantidad: number; total: number; color: string }) {
+export function BarraClase({ etiqueta, cantidad, total, color, ariaValueText }: {
+  etiqueta: string;
+  cantidad: number;
+  total: number;
+  color: string;
+  ariaValueText?: string;
+}) {
   const ancho = total > 0 ? Math.max(cantidad > 0 ? 2 : 0, (cantidad / total) * 100) : 0;
   return (
     <div className="space-y-1.5">
@@ -14,6 +20,7 @@ export function BarraClase({ etiqueta, cantidad, total, color }: { etiqueta: str
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={cantidad}
+        aria-valuetext={ariaValueText}
       >
         <div className="h-full rounded-full" style={{ width: `${ancho}%`, background: color }} />
       </div>

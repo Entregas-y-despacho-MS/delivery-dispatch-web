@@ -151,11 +151,11 @@ describe("dashboard Recojos y devoluciones (ST-387.4)", () => {
     const trabajo = within(screen.getByRole("region", { name: "RMA · el trabajo que falta" }));
     expect(trabajo.getByText("8")).toBeTruthy();
     const tabla = within(screen.getByRole("table", { name: "Devoluciones RMA" }));
-    expect(tabla.getByRole("link", { name: "RMA-071" }).getAttribute("href")).toBe("/app/despachos/900");
+    expect(tabla.getByRole("link", { name: "RMA-071" }).getAttribute("href")).toContain("/app/despachos/900?returnTo=");
     expect(tabla.getAllByRole("columnheader").every((header) => header.getAttribute("scope") === "col")).toBe(true);
     expect(tabla.getByText("7,0 días").className).toContain("text-destructive");
     const citasTabla = within(screen.getByRole("table", { name: "Citas de recojo" }));
-    expect(citasTabla.getByRole("link", { name: "#501" }).getAttribute("href")).toBe("/app/despachos/501");
+    expect(citasTabla.getByRole("link", { name: "#501" }).getAttribute("href")).toContain("/app/despachos/501?returnTo=");
     expect(citasTabla.getByText(/cuenta la aceptada/)).toBeTruthy();
   });
 

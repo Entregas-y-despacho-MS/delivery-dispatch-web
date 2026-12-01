@@ -57,7 +57,7 @@ const sinEvaluacion = (filtrado: boolean, nd: string | null) =>
 
 /* ── KPI 6: recojos dentro de cita ── */
 
-export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar }: {
+export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar, returnTo }: {
   consulta: Consulta<ReporteCitasRecojo>;
   filtros: FiltrosRecojos;
   almacenes: OpcionIndicador[];
@@ -65,6 +65,7 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
   onFiltro: (cambios: Partial<FiltrosRecojos>) => void;
   onPagina: (pagina: number) => void;
   onLimpiar: () => void;
+  returnTo: string;
 }) {
   const datos = consulta.data;
   const enTasa = (Object.keys(CATEGORIAS_CITA) as CategoriaCita[]).filter((c) => CATEGORIAS_CITA[c].enTasa);
@@ -149,7 +150,7 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
                   <tbody>
                     {datos.data.map((cita) => (
                       <tr key={cita.dispatchId} className="border-t align-top">
-                        <td className="px-3 py-2.5"><Link to={`/app/despachos/${cita.dispatchId}`} className="font-medium text-primary hover:underline">#{cita.dispatchId}</Link></td>
+                        <td className="px-3 py-2.5"><Link to={`/app/despachos/${cita.dispatchId}?returnTo=${encodeURIComponent(returnTo)}`} className="font-medium text-primary hover:underline">#{cita.dispatchId}</Link></td>
                         <td className="px-3 py-2.5">{cita.supplierName ?? cita.supplierId ?? "Proveedor sin registrar"}<span className="block font-mono text-xs text-muted-foreground">{cita.purchaseOrderRef ?? "—"}</span></td>
                         <td className="px-3 py-2.5"><StatusBadge tone={cita.category === "onTime" ? "success" : CATEGORIAS_CITA[cita.category]?.enTasa ? "destructive" : "muted"}>{CATEGORIAS_CITA[cita.category]?.etiqueta ?? cita.category}</StatusBadge></td>
                         <td className="px-3 py-2.5 text-xs">
@@ -182,7 +183,7 @@ const ETAPAS: Record<string, string> = {
   cancelled: "Cancelado",
 };
 
-export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar }: {
+export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar, returnTo }: {
   consulta: Consulta<ReporteRma>;
   filtros: FiltrosRecojos;
   almacenes: OpcionIndicador[];
@@ -190,6 +191,7 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
   onFiltro: (cambios: Partial<FiltrosRecojos>) => void;
   onPagina: (pagina: number) => void;
   onLimpiar: () => void;
+  returnTo: string;
 }) {
   const datos = consulta.data;
   const grupos = datos ? [
@@ -286,7 +288,7 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
                       return (
                         <tr key={r.rmaId} className="border-t">
                           <td className="px-3 py-2.5 font-mono text-xs font-semibold">
-                            {r.pickupDispatchId ? <Link to={`/app/despachos/${r.pickupDispatchId}`} className="text-primary hover:underline">{r.rmaId}</Link> : r.rmaId}
+                            {r.pickupDispatchId ? <Link to={`/app/despachos/${r.pickupDispatchId}?returnTo=${encodeURIComponent(returnTo)}`} className="text-primary hover:underline">{r.rmaId}</Link> : r.rmaId}
                           </td>
                           <td className="px-3 py-2.5 text-xs">{r.approvedAt ? formatearDia(r.approvedAt.slice(0, 10)) : "Sin aprobación"}</td>
                           <td className="px-3 py-2.5">{CATEGORIAS_RMA[r.category] ?? r.category}</td>

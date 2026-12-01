@@ -1,5 +1,7 @@
+import { useLocation } from "react-router-dom";
+
 import { useRecojos } from "../hooks/use-recojos";
-import { hayTendenciaMixtaRma } from "../recojos.reglas";
+import { escribirFiltrosRecojos, hayTendenciaMixtaRma } from "../recojos.reglas";
 import { FiltrosIndicador, SelectorPeriodo } from "./filtros-indicador";
 import { SeccionCitas, SeccionRma } from "./recojos-secciones";
 
@@ -8,9 +10,12 @@ import { SeccionCitas, SeccionRma } from "./recojos-secciones";
  * sección consulta, filtra, carga y falla por su cuenta; el período es común.
  */
 export function RecojosTablero() {
+  const location = useLocation();
   const recojos = useRecojos();
   const { filtros, problema } = recojos;
   const lecturaMixta = hayTendenciaMixtaRma(recojos.tendenciaRma);
+  const filtrosRetorno = escribirFiltrosRecojos(filtros, new URLSearchParams()).toString();
+  const returnTo = `${location.pathname}?${filtrosRetorno}`;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -44,6 +49,7 @@ export function RecojosTablero() {
             onFiltro={recojos.actualizarCitas}
             onPagina={(paginaCita) => recojos.setPagina({ paginaCita })}
             onLimpiar={recojos.limpiarCitas}
+            returnTo={returnTo}
           />
           <SeccionRma
             consulta={recojos.rma}
@@ -53,6 +59,7 @@ export function RecojosTablero() {
             onFiltro={recojos.actualizarRma}
             onPagina={(paginaRma) => recojos.setPagina({ paginaRma })}
             onLimpiar={recojos.limpiarRma}
+            returnTo={returnTo}
           />
         </div>
       )}

@@ -29,6 +29,7 @@ const RecojosRmaPage = lazy(() => import("@/pages/dashboard/recojos-rma-page"));
 const CalidadPage = lazy(() => import("@/pages/dashboard/calidad-page"));
 const ServicioPage = lazy(() => import("@/pages/dashboard/servicio-page"));
 const ReportesPage = lazy(() => import("@/pages/dashboard/reportes-page"));
+const FlotaRendimientoPage = lazy(() => import("@/pages/dashboard/flota-rendimiento-page"));
 
 // ── Administración ──
 const UsuariosPage = lazy(() => import("@/pages/dashboard/usuarios-page"));
@@ -69,6 +70,7 @@ export const PAGE_ROUTES = [
   ["servicio", ServicioPage],
   ["calidad", CalidadPage],
   ["recojosRma", RecojosRmaPage],
+  ["flotaRendimiento", FlotaRendimientoPage],
   ["zonas", ZonasPage],
   ["nivelesServicio", NivelesServicioPage],
   ["motivosIncidencia", MotivosIncidenciaPage],

@@ -44,6 +44,7 @@ export const PORTAL_ROUTES = {
   calidad: { path: "reportes/calidad", roles: BOTH },
   // Dashboard Recojos y devoluciones (ST-387.3): KPI 6 y 7 responden a coordinador y supervisor.
   recojosRma: { path: "reportes/recojos-rma", roles: BOTH },
+  flotaRendimiento: { path: "flota-rendimiento", roles: BOTH },
   zonas: { path: "catalogos/zonas", roles: COORDINATOR },
   nivelesServicio: { path: "catalogos/niveles-servicio", roles: COORDINATOR },
   motivosIncidencia: { path: "catalogos/motivos-incidencia", roles: COORDINATOR },

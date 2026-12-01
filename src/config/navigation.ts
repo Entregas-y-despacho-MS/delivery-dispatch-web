@@ -59,6 +59,7 @@ export const NAV_GROUPS: NavGroup[] = [
       navItem("servicio", "Servicio y promesas", Timer),
       navItem("calidad", "Calidad e incidencias", ShieldAlert),
       navItem("recojosRma", "Recojos y RMA", ArrowLeftRight),
+      navItem("flotaRendimiento", "Flota y repartidores", BarChart3),
     ],
   },
   {
@@ -102,6 +103,7 @@ const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
       navItem("servicio", "Servicio y promesas", Timer),
       navItem("calidad", "Calidad e incidencias", ShieldAlert),
       navItem("recojosRma", "Recojos y RMA", ArrowLeftRight),
+      navItem("flotaRendimiento", "Flota y repartidores", BarChart3),
       navItem("configuracion", "Configuración", SlidersHorizontal),
     ],
   },

@@ -76,7 +76,7 @@ function reporte(params: Partial<ParametrosCoberturaPlanificacion> = {}): Report
   };
 }
 
-function casos(pagina = 1): CasosColaPlanificacion {
+function casos(pagina = 1, zoneId = 1, total = 13): CasosColaPlanificacion {
   return {
     data: [{
       date: "2026-11-30",
@@ -88,23 +88,28 @@ function casos(pagina = 1): CasosColaPlanificacion {
       routeBatchId: null,
       routeVersion: null,
       windowStart: "2026-11-30T13:00:00.000Z",
-      zoneId: 1,
+      zoneId,
       warehouseId: null,
       detailPath: "/dispatches/81/detail",
     }],
-    meta: { page: pagina, limit: 10, total: 13, pages: 2 },
+    meta: { page: pagina, limit: 10, total, pages: Math.ceil(total / 10) },
   };
 }
 
 let obtenerReporte: (params: Partial<ParametrosCoberturaPlanificacion>) => ReporteCoberturaPlanificacion = () => reporte();
-let obtenerCasos: (pagina: number) => CasosColaPlanificacion = () => casos(pagina);
+let obtenerCasos: (params: { page?: number; zoneId?: number }) => CasosColaPlanificacion = (params) =>
+  casos(params.page ?? 1, params.zoneId ?? 1, params.zoneId === 2 ? 2 : 13);
 
 beforeEach(() => {
-  obtenerReporte = () => reporte();
-  obtenerCasos = (pagina) => casos(pagina);
+  obtenerReporte = (params) => reporte(params);
+  obtenerCasos = (params) => casos(params.page ?? 1, params.zoneId ?? 1, params.zoneId === 2 ? 2 : 13);
   vi.spyOn(api, "get").mockImplementation(async (ruta: string, config?: AxiosRequestConfig) => {
-    const params = (config?.params ?? {}) as Partial<ParametrosCoberturaPlanificacion> & { page?: number };
-    if (ruta.endsWith("/cases")) return { data: obtenerCasos(params.page ?? 1) } as never;
+    if (ruta === "/delivery-zones") return {
+      data: ZONAS.map((zona) => ({ id: zona.id, name: zona.nombre })),
+      meta: { page: 1, limit: 100, total: ZONAS.length, pages: 1 },
+    } as never;
+    const params = (config?.params ?? {}) as Partial<ParametrosCoberturaPlanificacion> & { page?: number; zoneId?: number };
+    if (ruta.endsWith("/cases")) return { data: obtenerCasos(params) } as never;
     return { data: obtenerReporte(params) } as never;
   });
 });
@@ -119,12 +124,12 @@ function UbicacionActual() {
   return <output data-testid="ubicacion">{location.pathname + location.search}</output>;
 }
 
-function abrir(busqueda = "?desde=2026-11-01&hasta=2026-11-30") {
+function abrir(busqueda = "?desde=2026-11-01&hasta=2026-11-30", modoFiltroZona: "catalogo" | "id" = "catalogo") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[`/app/reportes/planificacion${busqueda}`]}>
-        <PlanificacionTablero zonas={ZONAS} errorZonas={null} cargandoZonas={false} onReintentarZonas={vi.fn()} />
+        <PlanificacionTablero zonas={ZONAS} errorZonas={null} cargandoZonas={false} onReintentarZonas={vi.fn()} modoFiltroZona={modoFiltroZona} />
         <UbicacionActual />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -272,4 +277,30 @@ describe("dashboard Planificación (ST-384.3 / ES-395)", () => {
       expect(items.some((item) => item.href === portalHref("planificacionKpi") && item.title === "Planificación y rutas")).toBe(true);
     }
   });
+
+  it("filtra por ID y muestra cobertura histórica sin depender del catálogo", async () => {
+    const user = userEvent.setup();
+    abrir("?desde=2026-11-01&hasta=2026-11-30", "id");
+
+    expect(await screen.findByText("87,0 %")).toBeTruthy();
+    const zona = screen.getByRole("textbox", { name: "ID de zona" });
+
+    await user.type(zona, "0");
+    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("ID de zona entero");
+    expect(screen.getByTestId("ubicacion").textContent).not.toContain("zona=0");
+
+    await user.clear(zona);
+    await user.type(zona, "2");
+    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+
+    const desglose = await screen.findByRole("region", { name: "Cobertura por zona" });
+    expect(await within(desglose).findByText("Zona #2")).toBeTruthy();
+    expect(within(desglose).getByText(/90,0 % · 2 sin ruta/)).toBeTruthy();
+    expect(vi.mocked(api.get)).toHaveBeenCalledWith("/reports/route-cutoff-coverage",
+      expect.objectContaining({ params: { from: "2026-11-01", to: "2026-11-30", zoneId: 2 } }));
+    expect(vi.mocked(api.get)).toHaveBeenCalledWith("/reports/route-cutoff-coverage/cases",
+      expect.objectContaining({ params: { from: "2026-11-01", to: "2026-11-30", zoneId: 2, status: "unrouted", page: 1, limit: 10 } }));
+  });
+
 });

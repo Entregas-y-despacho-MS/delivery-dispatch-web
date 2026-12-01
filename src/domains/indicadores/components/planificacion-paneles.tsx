@@ -154,13 +154,14 @@ export function TendenciaPlanificacion({ reporte, cargando, error, onReintentar,
   );
 }
 
-export function CoberturaPorZona({ zonas, reportes, cargando, error, onReintentar, reintentando }: {
+export function CoberturaPorZona({ zonas, reportes, cargando, error, onReintentar, reintentando, mensajeSinZonas }: {
   zonas: readonly OpcionIndicador[];
   reportes: readonly (ReporteCoberturaPlanificacion | undefined)[];
   cargando: boolean;
   error: unknown | null;
   onReintentar: () => void;
   reintentando: boolean;
+  mensajeSinZonas?: string;
 }) {
   if (error) {
     return <Panel titulo="Cobertura por zona" subtitulo="Los valores provienen del mismo snapshot que la tarjeta">
@@ -171,7 +172,7 @@ export function CoberturaPorZona({ zonas, reportes, cargando, error, onReintenta
   }
   if (cargando) return <Panel titulo="Cobertura por zona"><Skeleton className="h-56 w-full" /></Panel>;
   if (zonas.length === 0) {
-    return <Panel titulo="Cobertura por zona"><p className="text-sm text-muted-foreground">No hay zonas disponibles para desglosar.</p></Panel>;
+    return <Panel titulo="Cobertura por zona"><p className="text-sm text-muted-foreground">{mensajeSinZonas ?? "No hay zonas disponibles para desglosar."}</p></Panel>;
   }
 
   const filas = zonas.map((zona, index) => ({ zona, reporte: reportes[index] }))

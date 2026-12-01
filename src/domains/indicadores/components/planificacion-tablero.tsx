@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Route } from "lucide-react";
 
 import { ErrorAlert } from "@/shared/components/feedback/error-alert";
 import { PageHeader } from "@/shared/components/common/page-header";
 import { FiltrosIndicador, CampoIndicador, CLASE_SELECT_INDICADOR, SelectorPeriodo } from "./filtros-indicador";
+import { Button } from "@/shared/components/ui/button";
 import { parseApiError } from "@/shared/lib/api-error";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { usePlanificacion } from "../hooks/use-planificacion";
@@ -22,11 +24,65 @@ function CargandoResumen() {
   );
 }
 
-export function PlanificacionTablero({ zonas, errorZonas, cargandoZonas, onReintentarZonas }: {
+function FiltroZonaPorId({ zona, onAplicar }: { zona: number | null; onAplicar: (zona: number | null) => void }) {
+  const [valor, setValor] = useState(zona?.toString() ?? "");
+  const [error, setError] = useState<string | null>(null);
+
+  const aplicar = () => {
+    const texto = valor.trim();
+    if (texto === "") {
+      setError(null);
+      onAplicar(null);
+      return;
+    }
+    const id = Number(texto);
+    if (!/^\d+$/.test(texto) || !Number.isSafeInteger(id) || id < 1 || id > 2_147_483_647) {
+      setError("Ingresa un ID de zona entero entre 1 y 2 147 483 647.");
+      return;
+    }
+    setError(null);
+    onAplicar(id);
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="flex gap-2">
+        <input
+          id="planificacion-zona"
+          aria-label="ID de zona"
+          aria-describedby="planificacion-zona-ayuda"
+          aria-invalid={error !== null || undefined}
+          className={`${CLASE_SELECT_INDICADOR} min-w-0 flex-1`}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={valor}
+          onChange={(event) => {
+            setValor(event.currentTarget.value);
+            setError(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              aplicar();
+            }
+          }}
+        />
+        <Button type="button" variant="outline" onClick={aplicar}>Aplicar</Button>
+      </div>
+      <p id="planificacion-zona-ayuda" className="text-xs text-muted-foreground">
+        El ID aparece como «Zona #» en la cola. Déjalo vacío para consultar todas las zonas.
+      </p>
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+export function PlanificacionTablero({ zonas, errorZonas, cargandoZonas, onReintentarZonas, modoFiltroZona = "catalogo" }: {
   zonas: readonly OpcionIndicador[];
   errorZonas: unknown | null;
   cargandoZonas: boolean;
   onReintentarZonas: () => void;
+  modoFiltroZona?: "catalogo" | "id";
 }) {
   const tablero = usePlanificacion();
   const { filtros, problema, reporte, casos } = tablero;
@@ -67,19 +123,27 @@ export function PlanificacionTablero({ zonas, errorZonas, cargandoZonas, onReint
           />
         )}
       >
-        <CampoIndicador id="planificacion-zona" etiqueta="Zona">
-          <select
-            id="planificacion-zona"
-            aria-label="Zona"
-            className={CLASE_SELECT_INDICADOR}
-            value={filtros.zona === null ? "" : String(filtros.zona)}
-            onChange={(event) => tablero.actualizar({ zona: event.target.value ? Number(event.target.value) : null })}
-            disabled={cargandoZonas && zonas.length === 0}
-          >
-            <option value="">Todas las zonas</option>
-            {zonaSeleccionadaDisponible && <option value={filtros.zona!}>Zona #{filtros.zona} (sin catálogo actual)</option>}
-            {zonas.map((zona) => <option key={zona.id} value={zona.id}>{zona.nombre}</option>)}
-          </select>
+        <CampoIndicador id="planificacion-zona" etiqueta={modoFiltroZona === "id" ? "ID de zona" : "Zona"}>
+          {modoFiltroZona === "id" ? (
+            <FiltroZonaPorId
+              key={`${filtros.desde}:${filtros.hasta}:${filtros.turno ?? ""}:${filtros.zona ?? ""}`}
+              zona={filtros.zona}
+              onAplicar={(zona) => tablero.actualizar({ zona })}
+            />
+          ) : (
+            <select
+              id="planificacion-zona"
+              aria-label="Zona"
+              className={CLASE_SELECT_INDICADOR}
+              value={filtros.zona === null ? "" : String(filtros.zona)}
+              onChange={(event) => tablero.actualizar({ zona: event.target.value ? Number(event.target.value) : null })}
+              disabled={cargandoZonas && zonas.length === 0}
+            >
+              <option value="">Todas las zonas</option>
+              {zonaSeleccionadaDisponible && <option value={filtros.zona!}>Zona #{filtros.zona} (sin catálogo actual)</option>}
+              {zonas.map((zona) => <option key={zona.id} value={zona.id}>{zona.nombre}</option>)}
+            </select>
+          )}
         </CampoIndicador>
         <CampoIndicador id="planificacion-turno" etiqueta="Turno">
           <select
@@ -125,7 +189,17 @@ export function PlanificacionTablero({ zonas, errorZonas, cargandoZonas, onReint
                   onReintentar={() => void reporte.refetch()}
                   reintentando={reporte.isFetching}
                 />
-                {filtros.zona === null ? (
+                {modoFiltroZona === "id" ? (
+                  <CoberturaPorZona
+                    zonas={filtros.zona === null ? [] : [{ id: filtros.zona, nombre: `Zona #${filtros.zona}` }]}
+                    reportes={filtros.zona === null || reporte.isPlaceholderData ? [] : [reporte.data]}
+                    cargando={reporte.isPlaceholderData}
+                    error={null}
+                    onReintentar={() => void reporte.refetch()}
+                    reintentando={reporte.isFetching}
+                    mensajeSinZonas="Ingresa un ID de zona para ver su cobertura histórica."
+                  />
+                ) : filtros.zona === null ? (
                   <CoberturaPorZona
                     zonas={zonas}
                     reportes={reportesZona.map((consulta) => consulta.data)}

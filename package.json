@@ -32,7 +32,7 @@
     "test:seguimiento-en-vivo": "vitest run scripts/seguimiento-en-vivo.test.tsx",
     "test:mantenimiento-flota": "vitest run scripts/mantenimiento-flota.test.tsx",
     "test:umbrales-alerta": "vitest run scripts/umbrales-alerta.test.tsx",
-    "test:planificacion": "vitest run scripts/planificacion-indicadores.test.tsx src/pages/dashboard/retorno-planificacion.test.ts src/domains/indicadores/planificacion.reglas.test.ts",
+    "test:planificacion": "vitest run scripts/planificacion-indicadores.test.tsx src/pages/dashboard/planificacion-kpi-page.test.tsx src/pages/dashboard/retorno-planificacion.test.ts src/domains/indicadores/planificacion.reglas.test.ts",
     "test:kpi-rules": "vitest run scripts/kpi-rules.test.tsx src/domains/kpi-rules/schemas/kpi-rule.schema.test.ts"
   },
   "dependencies": {

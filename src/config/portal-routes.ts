@@ -38,6 +38,10 @@ export const PORTAL_ROUTES = {
   // Bandeja de reclamos del CRM (ST-45.3): el back deja leer y trabajar a coordinador y supervisor.
   reclamos: { path: "reclamos", roles: BOTH },
   reportes: { path: "reportes", roles: BOTH },
+  // Dashboard Servicio y promesas (ST-383.3): el back de OTD responde a coordinador y supervisor.
+  servicio: { path: "reportes/servicio", roles: BOTH },
+  // Dashboard Calidad (ST-385.3): el back de incidencias de ejecución responde a coordinador y supervisor.
+  calidad: { path: "reportes/calidad", roles: BOTH },
   flotaRendimiento: { path: "flota-rendimiento", roles: BOTH },
   zonas: { path: "catalogos/zonas", roles: COORDINATOR },
   nivelesServicio: { path: "catalogos/niveles-servicio", roles: COORDINATOR },

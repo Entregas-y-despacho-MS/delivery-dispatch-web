@@ -89,13 +89,13 @@ describe("inicio por rol (ST-59.3)", () => {
 
 describe("menú por rol (ST-59.3)", () => {
   it("el supervisor conserva sus módulos y accede a configuración", () => {
-    expect(titulos(ROLES.SUPERVISOR)).toEqual(["Mapa", "Flota", "KPIs", "Configuración KPI", "Alertas", "Reclamos", "Tablero", "Despachos", "Reportes", "Flota y repartidores", "Configuración"]);
+    expect(titulos(ROLES.SUPERVISOR)).toEqual(["Mapa", "Flota", "KPIs", "Configuración KPI", "Alertas", "Reclamos", "Tablero", "Despachos", "Reportes", "Servicio y promesas", "Calidad e incidencias", "Flota y repartidores", "Configuración"]);
   });
 
   it("el coordinador ve la operación, sus catálogos y la administración que le toca, sin repetidos", () => {
     const menu = titulos(ROLES.COORDINADOR);
     expect(new Set(menu).size).toBe(menu.length);
-    for (const titulo of ["Tablero", "Despachos", "Historial", "Solicitudes de cambio", "Planificación", "Recojos a proveedores", "Reportes", "Flota y repartidores", "Zonas de reparto", "Fallas mecánicas", "Usuarios", "Configuración"]) {
+    for (const titulo of ["Tablero", "Despachos", "Historial", "Solicitudes de cambio", "Planificación", "Recojos a proveedores", "Reportes", "Servicio y promesas", "Calidad e incidencias", "Flota y repartidores", "Zonas de reparto", "Fallas mecánicas", "Usuarios", "Configuración"]) {
       expect(menu).toContain(titulo);
     }
     for (const ajeno of ["KPIs", "Alertas", "Umbrales", "Vehículos"]) {

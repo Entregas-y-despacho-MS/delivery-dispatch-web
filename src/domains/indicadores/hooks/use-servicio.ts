@@ -6,10 +6,12 @@ import { QUERY_POLICIES } from "@/shared/lib/query-policies";
 import { diasDelRango, problemaPeriodo } from "../indicadores.reglas";
 import {
   CASOS_POR_PAGINA,
+  DIMENSION_NIVELES,
   DIMENSION_ZONAS,
   escribirFiltrosServicio,
   granularidadPara,
   leerFiltrosServicio,
+  opcionesDesdeDesglose,
   paramsOtd,
   type FiltrosServicio,
 } from "../servicio.reglas";
@@ -26,6 +28,7 @@ export function useServicio() {
   const filtros = useMemo(() => leerFiltrosServicio(searchParams), [searchParams]);
   const problema = problemaPeriodo(filtros.desde, filtros.hasta);
   const params = useMemo(() => paramsOtd(filtros), [filtros]);
+  const paramsOpciones = useMemo(() => ({ from: filtros.desde, to: filtros.hasta }), [filtros.desde, filtros.hasta]);
   const granularidad = granularidadPara(diasDelRango(filtros.desde, filtros.hasta));
   const habilitado = problema === null;
   const comun = { enabled: habilitado, ...QUERY_POLICIES.operational, placeholderData: keepPreviousData };
@@ -39,6 +42,20 @@ export function useServicio() {
   const zonas = useQuery({
     queryKey: [CLAVE, "breakdown", params, DIMENSION_ZONAS],
     queryFn: ({ signal }) => obtenerDesgloseOtd(params, DIMENSION_ZONAS, signal),
+    ...comun,
+  });
+  const opciones = useQuery({
+    queryKey: [CLAVE, "filter-options", paramsOpciones],
+    queryFn: async ({ signal }) => {
+      const [zonasDisponibles, nivelesDisponibles] = await Promise.all([
+        obtenerDesgloseOtd(paramsOpciones, DIMENSION_ZONAS, signal),
+        obtenerDesgloseOtd(paramsOpciones, DIMENSION_NIVELES, signal),
+      ]);
+      return {
+        zonas: opcionesDesdeDesglose(zonasDisponibles.rows, "Zona"),
+        niveles: opcionesDesdeDesglose(nivelesDisponibles.rows, "Nivel"),
+      };
+    },
     ...comun,
   });
   const paginaCasos = { page: filtros.pagina, limit: CASOS_POR_PAGINA, outcome: filtros.resultado };
@@ -60,12 +77,19 @@ export function useServicio() {
     resumen,
     tendencia,
     zonas,
+    opciones,
     casos,
     actualizar,
     limpiarFiltros: () => actualizar({ zona: null, nivel: null }),
     abrirDetalle: (resultado: FiltrosServicio["resultado"] = null) => actualizar({ detalle: true, resultado }),
     cerrarDetalle: () => actualizar({ detalle: false, resultado: null }),
     setPagina: (pagina: number) => actualizar({ pagina }),
-    recargar: () => Promise.all([resumen.refetch(), tendencia.refetch(), zonas.refetch(), filtros.detalle ? casos.refetch() : null]),
+    recargar: () => Promise.all([
+      resumen.refetch(),
+      tendencia.refetch(),
+      zonas.refetch(),
+      opciones.refetch(),
+      filtros.detalle ? casos.refetch() : null,
+    ]),
   };
 }

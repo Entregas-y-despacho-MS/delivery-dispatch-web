@@ -49,6 +49,14 @@ const ZONAS = {
     { key: null, label: null, ...grupo({ nd: { reason: "no_valid_cohort" } }) },
   ],
 };
+const NIVELES = {
+  ...ZONAS,
+  by: "serviceLevel",
+  rows: [
+    { key: "1", label: "express", ...grupo({ onTime: 314, late: 28, openOverdue: 40, denominator: 382, percentage: 82.2 }) },
+    { key: null, label: null, ...grupo({ nd: { reason: "no_valid_cohort" } }) },
+  ],
+};
 const CASOS = {
   from: "2026-11-01", to: "2026-11-30", outcome: null, ruleVersion: "otd-promise-v1",
   data: [{
@@ -70,7 +78,8 @@ beforeAll(() => {
 afterAll(() => vi.useRealTimers());
 beforeEach(() => {
   respuestas = { "/reports/otd": resumen(), "/reports/otd/trend": TENDENCIA, "/reports/otd/breakdown": ZONAS, "/reports/otd/cases": CASOS };
-  get = vi.fn(async (ruta: string) => {
+  get = vi.fn(async (ruta: string, config?: { params?: Record<string, unknown> }) => {
+    if (ruta === "/reports/otd/breakdown" && config?.params?.by === "serviceLevel") return { data: NIVELES };
     const r = respuestas[ruta];
     if (r instanceof Error) throw r;
     return { data: r };
@@ -90,7 +99,7 @@ function abrir(ruta = "/app/reportes/servicio") {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[ruta]}>
-        <ServicioTablero zonas={[{ id: 1, nombre: "Sur" }, { id: 2, nombre: "Norte" }]} niveles={[{ id: 1, nombre: "express" }]} />
+        <ServicioTablero />
         <Ubicacion />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -109,6 +118,12 @@ describe("reglas de Servicio y promesas (ST-383.3)", () => {
 
   it("las zonas se ordenan por casos fuera de plazo y volumen; las N/D al final", () => {
     expect(reglas.ordenarZonasPrioritarias(ZONAS.rows as never).map((f: { label: string | null }) => f.label)).toEqual(["Sur", "Norte", null]);
+    expect(reglas.opcionesDesdeDesglose([
+      { key: "2", label: "Norte" },
+      { key: "1", label: "Sur" },
+      { key: null, label: null },
+      { key: "morning", label: "Mañana" },
+    ], "Zona")).toEqual([{ id: 2, nombre: "Norte" }, { id: 1, nombre: "Sur" }]);
     expect(reglas.granularidadPara(30)).toBe("week");
     expect(reglas.granularidadPara(7)).toBe("day");
     expect(reglas.deCadaCien(82.2)).toBe("82 de cada 100 promesas se cumplieron");
@@ -117,6 +132,17 @@ describe("reglas de Servicio y promesas (ST-383.3)", () => {
 });
 
 describe("dashboard Servicio y promesas (ST-383.3)", () => {
+  it("carga las opciones de filtros desde desgloses OTD permitidos y no depende de los catálogos de coordinador", async () => {
+    abrir();
+    await tarjeta();
+    await waitFor(() => expect(screen.getByLabelText("Zona").querySelectorAll("option")).toHaveLength(3));
+    expect(within(screen.getByLabelText("Zona")).getByRole("option", { name: "Sur" })).toBeTruthy();
+    expect(within(screen.getByLabelText("Nivel de servicio")).getByRole("option", { name: "express" })).toBeTruthy();
+    expect(pedidos("/reports/otd/breakdown")).toContainEqual({ from: "2026-11-01", to: "2026-11-30", by: "zone" });
+    expect(pedidos("/reports/otd/breakdown")).toContainEqual({ from: "2026-11-01", to: "2026-11-30", by: "serviceLevel" });
+    expect(get.mock.calls.some(([ruta]) => ruta === "/delivery-zones" || ruta === "/service-levels")).toBe(false);
+  });
+
   it("sin meta aprobada la tarjeta queda Informativa: muestra el valor del back, n y por qué no hay color", async () => {
     abrir();
     const kpi = within(await tarjeta());

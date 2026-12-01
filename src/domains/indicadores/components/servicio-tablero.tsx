@@ -11,18 +11,15 @@ import { ServicioCasos } from "./servicio-casos";
 import { FueraDePlazo, LecturaServicio, TendenciaServicio, ZonasPrioritarias } from "./servicio-paneles";
 import { TarjetaKpi } from "./tarjeta-kpi";
 
-export interface OpcionIndicador {
-  id: number;
-  nombre: string;
-}
-
 /**
  * Dashboard Servicio y promesas (ST-383.3, ES-383): ¿estamos cumpliendo la hora ofrecida al cliente? Todo sale de
  * GET /reports/otd y sus subrutas; el color lo decide el back contra la regla vigente (ES-388).
  */
-export function ServicioTablero({ zonas, niveles }: { zonas: OpcionIndicador[]; niveles: OpcionIndicador[] }) {
+export function ServicioTablero() {
   const servicio = useServicio();
-  const { filtros, problema, resumen, tendencia, zonas: porZona, casos } = servicio;
+  const { filtros, problema, resumen, tendencia, zonas: porZona, opciones, casos } = servicio;
+  const zonasFiltro = opciones.data?.zonas ?? [];
+  const nivelesFiltro = opciones.data?.niveles ?? [];
   const datos = resumen.data;
   const clases = datos?.promise?.breakdown ?? null;
   const evaluacion = datos?.evaluation ?? null;
@@ -60,7 +57,7 @@ export function ServicioTablero({ zonas, niveles }: { zonas: OpcionIndicador[]; 
         hayFiltros={hayFiltrosServicio(filtros)}
         onLimpiar={servicio.limpiarFiltros}
         onRefrescar={() => void servicio.recargar()}
-        refrescando={resumen.isFetching}
+        refrescando={resumen.isFetching || opciones.isFetching}
         acciones={(
           <Button type="button" size="sm" variant="secondary" onClick={() => (filtros.detalle ? servicio.cerrarDetalle() : servicio.abrirDetalle())}>
             {filtros.detalle ? "Ocultar detalle" : "Ver detalle"} <ArrowRight aria-hidden />
@@ -71,17 +68,25 @@ export function ServicioTablero({ zonas, niveles }: { zonas: OpcionIndicador[]; 
           <select id="servicio-zona" className={CLASE_SELECT_INDICADOR} value={filtros.zona ?? ""}
             onChange={(e) => servicio.actualizar({ zona: e.target.value ? Number(e.target.value) : null })}>
             <option value="">Todas</option>
-            {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}
+            {zonasFiltro.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}
+            {zonasFiltro.length === 0 && !opciones.isLoading && <option value="__sin-zonas" disabled>Sin zonas en el período</option>}
           </select>
         </CampoIndicador>
         <CampoIndicador id="servicio-nivel" etiqueta="Nivel de servicio">
           <select id="servicio-nivel" className={CLASE_SELECT_INDICADOR} value={filtros.nivel ?? ""}
             onChange={(e) => servicio.actualizar({ nivel: e.target.value ? Number(e.target.value) : null })}>
             <option value="">Todos</option>
-            {niveles.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
+            {nivelesFiltro.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
+            {nivelesFiltro.length === 0 && !opciones.isLoading && <option value="__sin-niveles" disabled>Sin niveles en el período</option>}
           </select>
         </CampoIndicador>
       </FiltrosIndicador>
+
+      {problema === null && opciones.isError && (
+        <ErrorAlert title="No pudimos cargar los filtros de Servicio" error={opciones.error}
+          description={mensajeErrorIndicador(parseApiError(opciones.error), "los filtros de Servicio")}
+          onRetry={() => opciones.refetch()} isRetrying={opciones.isFetching} />
+      )}
 
       {problema !== null ? null : resumen.isError ? (
         <ErrorAlert title="No pudimos cargar el OTD" error={resumen.error}

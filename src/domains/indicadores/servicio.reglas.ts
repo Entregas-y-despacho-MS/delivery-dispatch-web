@@ -108,3 +108,18 @@ export function paramsOtd(f: FiltrosServicio): ParamsOtd {
 }
 
 export const DIMENSION_ZONAS: DimensionOtd = "zone";
+export const DIMENSION_NIVELES: DimensionOtd = "serviceLevel";
+
+/** Opciones que el endpoint OTD ya permite consultar a coordinador y supervisor. */
+export function opcionesDesdeDesglose(
+  filas: readonly { key: string | null; label: string | null }[],
+  tipo: "Zona" | "Nivel",
+) {
+  return filas
+    .flatMap(({ key, label }) => {
+      const id = key === null ? Number.NaN : Number(key);
+      if (!Number.isSafeInteger(id) || id <= 0) return [];
+      return [{ id, nombre: label?.trim() || `${tipo} #${id}` }];
+    })
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}

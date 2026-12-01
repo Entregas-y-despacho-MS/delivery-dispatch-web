@@ -1,6 +1,6 @@
+import { useLocation } from "react-router-dom";
 import { ErrorAlert } from "@/shared/components/feedback/error-alert";
 import { parseApiError } from "@/shared/lib/api-error";
-import { useLocation } from "react-router-dom";
 import { CAUSAS, GRAVEDADES, causaNdCalidad, causaPrincipal, fraseCalidad, hayFiltrosCalidad } from "../calidad.reglas";
 import { useCalidad } from "../hooks/use-calidad";
 import { formatearEntero, formatearPorcentaje, mensajeErrorIndicador, ND, SIN_DATOS } from "../indicadores.reglas";
@@ -14,12 +14,18 @@ import { TarjetaKpi } from "./tarjeta-kpi";
  * Dashboard Calidad (ST-385.3, ES-385): medimos despachos afectados y luego abrimos causas y casos. No muestra
  * reclamos, calificaciones ni reprogramaciones como KPI principal. El estado lo decide el back (ES-388).
  */
-export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
+export function CalidadTablero({ zonas, errorZonas = null, cargandoZonas = false, onReintentarZonas }: {
+  zonas: OpcionIndicador[];
+  errorZonas?: unknown | null;
+  cargandoZonas?: boolean;
+  onReintentarZonas?: () => void;
+}) {
   const location = useLocation();
   const calidad = useCalidad();
   const { filtros, problema, reporte } = calidad;
   const datos = reporte.data;
   const kpi = datos?.kpi;
+  const hayErrorZonas = errorZonas !== null && errorZonas !== undefined;
   const evaluacion = datos?.evaluation ?? null;
 
   const valor = !kpi ? ND : !kpi.available ? ND : kpi.value === null ? SIN_DATOS : formatearPorcentaje(kpi.value);
@@ -44,6 +50,16 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
         <SelectorPeriodo id="calidad-periodo" desde={filtros.desde} hasta={filtros.hasta} onCambiar={calidad.actualizar} />
       </div>
 
+      {hayErrorZonas ? (
+        <ErrorAlert
+          title="No pudimos cargar las zonas"
+          error={errorZonas}
+          description="El catálogo no respondió; este filtro está deshabilitado. Si ya tenías una zona aplicada, se conserva en los resultados hasta reintentar el catálogo."
+          onRetry={onReintentarZonas}
+          isRetrying={cargandoZonas}
+        />
+      ) : null}
+
       <FiltrosIndicador
         prefijo="calidad"
         desde={filtros.desde}
@@ -56,9 +72,9 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
         refrescando={reporte.isFetching}
       >
         <CampoIndicador id="calidad-zona" etiqueta="Zona">
-          <select id="calidad-zona" className={CLASE_SELECT_INDICADOR} value={filtros.zona ?? ""}
+          <select id="calidad-zona" className={CLASE_SELECT_INDICADOR} value={filtros.zona ?? ""} disabled={cargandoZonas || hayErrorZonas}
             onChange={(e) => calidad.actualizar({ zona: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">Todas</option>
+            <option value="">{hayErrorZonas ? "Zonas no disponibles" : cargandoZonas && zonas.length === 0 ? "Cargando zonas…" : "Todas"}</option>
             {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}
           </select>
         </CampoIndicador>

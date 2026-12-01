@@ -8,6 +8,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 vi.stubEnv("VITE_API_URL", "http://localhost:3001/api");
 const { default: api } = await import("@/shared/lib/axios");
 const { CalidadTablero } = await import("@/domains/indicadores");
+const { PORTAL_ROUTES } = await import("@/config/portal-routes");
+const { ROLES, hasRole } = await import("@/config/roles");
 // oxlint-disable-next-line no-restricted-imports -- las pruebas revisan las reglas directamente.
 const reglas = await import("@/domains/indicadores/calidad.reglas");
 // oxlint-disable-next-line no-restricted-imports -- la prueba comprueba etiquetas históricas y desconocidas.
@@ -61,12 +63,12 @@ afterEach(() => {
 function Ubicacion() {
   return <output data-testid="ubicacion">{useLocation().search}</output>;
 }
-function abrir(ruta = "/app/reportes/calidad") {
+function abrir(ruta = "/app/reportes/calidad", opciones: { errorZonas?: unknown; cargandoZonas?: boolean; onReintentarZonas?: () => void } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[ruta]}>
-        <CalidadTablero zonas={[{ id: 1, nombre: "Sur" }]} />
+        <CalidadTablero zonas={[{ id: 1, nombre: "Sur" }]} {...opciones} />
         <Ubicacion />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -98,6 +100,12 @@ describe("reglas de Calidad (ST-385.3)", () => {
 
   it("mantiene los motivos desconocidos como texto inerte", () => {
     expect(etiquetas.etiquetaMotivoIncidencia("<img src=x onerror=alert(1)>")).toBe("<img src=x onerror=alert(1)>");
+  });
+
+  it("mantiene el acceso del dashboard limitado a los roles permitidos y root", () => {
+    expect(PORTAL_ROUTES.calidad.roles).toEqual([ROLES.COORDINADOR, ROLES.SUPERVISOR]);
+    expect(hasRole(ROLES.ROOT, PORTAL_ROUTES.calidad.roles)).toBe(true);
+    expect(hasRole(ROLES.ADMIN, PORTAL_ROUTES.calidad.roles)).toBe(false);
   });
 });
 
@@ -154,6 +162,26 @@ describe("dashboard Calidad (ST-385.3)", () => {
     expect(new URLSearchParams(href?.split("?")[1]).get("returnTo")).toBe("/app/reportes/calidad?desde=2026-11-01&hasta=2026-11-30&zona=1&causa=vehicle&gravedad=high&orden=asc&pagina=2");
     expect(eventos.getByText("Intento fallido")).toBeTruthy();
     expect(eventos.getByText("Avería del vehículo")).toBeTruthy();
+  });
+
+  it("explica el fallo del catálogo de zonas, bloquea el filtro y permite reintentar", async () => {
+    const user = userEvent.setup();
+    const reintentar = vi.fn();
+    abrir("/app/reportes/calidad", { errorZonas: new Error("catalog unavailable"), onReintentarZonas: reintentar });
+    expect(screen.getByText(/este filtro está deshabilitado.*zona aplicada.*se conserva/)).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Zona" }).hasAttribute("disabled")).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Reintentar ahora" }));
+    expect(reintentar).toHaveBeenCalledOnce();
+  });
+
+  it("muestra un código de motivo no confiable como texto, sin crear nodos HTML", async () => {
+    const codigo = "<img src=x onerror=alert(1)>";
+    const base = reporte();
+    respuesta = reporte({ events: { ...base.events, data: [{ ...base.events.data[0], reasonCode: codigo }] } });
+    abrir();
+    await tarjeta();
+    expect(screen.getByText(codigo, { exact: true })).toBeTruthy();
+    expect(document.querySelector("img[src='x']")).toBeNull();
   });
 
   it("la tendencia pide el mismo endpoint por tramos sin eventos", async () => {

@@ -8,7 +8,7 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { portalHref } from "@/config/portal-routes";
 import { parseApiError } from "@/shared/lib/api-error";
 import { formatearDia, formatearEntero } from "../indicadores.reglas";
-import { formatearVentanaPlanificacion, nombreBloqueoPlanificacion } from "../planificacion.reglas";
+import { formatearVentanaPlanificacion, mensajeErrorPlanificacion, nombreBloqueoPlanificacion } from "../planificacion.reglas";
 import type { CasoColaPlanificacion, CasosColaPlanificacion } from "../types/planificacion.types";
 import type { OpcionIndicador } from "../types/indicadores.types";
 
@@ -54,7 +54,7 @@ export function PlanificacionCola({ casos, zonas, cargando, ocupado, error, pagi
   if (error) {
     return <Panel subtitulo="La cola conserva el estado congelado de cada corte.">
       <ErrorAlert title="No pudimos cargar los despachos sin ruta" error={error}
-        description={parseApiError(error).status === 403 ? "Tu rol no tiene acceso a esta cola." : "Revisa tu conexión e intenta nuevamente."}
+        description={mensajeErrorPlanificacion(parseApiError(error), "la cola de Planificación")}
         onRetry={onReintentar} isRetrying={ocupado} />
     </Panel>;
   }

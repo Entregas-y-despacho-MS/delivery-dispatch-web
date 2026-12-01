@@ -5,10 +5,12 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { parseApiError } from "@/shared/lib/api-error";
 import {
   detalleCausaNdPlanificacion,
+  mensajeErrorPlanificacion,
   ultimoCortePlanificacion,
 } from "../planificacion.reglas";
 import { formatearDia, formatearEntero, formatearMomento, formatearPorcentaje, ND } from "../indicadores.reglas";
 import type { ReporteCoberturaPlanificacion } from "../types/planificacion.types";
+import type { OpcionIndicador } from "../types/indicadores.types";
 import { TarjetaKpi } from "./tarjeta-kpi";
 
 function Panel({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: React.ReactNode }) {
@@ -115,7 +117,7 @@ export function TendenciaPlanificacion({ reporte, cargando, error, onReintentar,
   if (error) {
     return <Panel titulo="Tendencia de cobertura" subtitulo="Cada punto conserva el snapshot de su día de ruta">
       <ErrorAlert title="No pudimos cargar la tendencia de Planificación" error={error}
-        description={parseApiError(error).status === 403 ? "Tu rol no tiene acceso a este reporte." : "Revisa tu conexión e intenta nuevamente."}
+        description={mensajeErrorPlanificacion(parseApiError(error), "la tendencia de Planificación")}
         onRetry={onReintentar} isRetrying={reintentando} />
     </Panel>;
   }
@@ -148,6 +150,69 @@ export function TendenciaPlanificacion({ reporte, cargando, error, onReintentar,
           </figcaption>
         </figure>
       )}
+    </Panel>
+  );
+}
+
+export function CoberturaPorZona({ zonas, reportes, cargando, error, onReintentar, reintentando }: {
+  zonas: readonly OpcionIndicador[];
+  reportes: readonly (ReporteCoberturaPlanificacion | undefined)[];
+  cargando: boolean;
+  error: unknown | null;
+  onReintentar: () => void;
+  reintentando: boolean;
+}) {
+  if (error) {
+    return <Panel titulo="Cobertura por zona" subtitulo="Los valores provienen del mismo snapshot que la tarjeta">
+      <ErrorAlert title="No pudimos cargar la cobertura por zona" error={error}
+        description={mensajeErrorPlanificacion(parseApiError(error), "la cobertura por zona")}
+        onRetry={onReintentar} isRetrying={reintentando} />
+    </Panel>;
+  }
+  if (cargando) return <Panel titulo="Cobertura por zona"><Skeleton className="h-56 w-full" /></Panel>;
+  if (zonas.length === 0) {
+    return <Panel titulo="Cobertura por zona"><p className="text-sm text-muted-foreground">No hay zonas disponibles para desglosar.</p></Panel>;
+  }
+
+  const filas = zonas.map((zona, index) => ({ zona, reporte: reportes[index] }))
+    .sort((a, b) => (b.reporte?.unrouted ?? -1) - (a.reporte?.unrouted ?? -1));
+  const sinSnapshots = filas.every(({ reporte }) => reporte?.nd === "no_snapshot");
+
+  return (
+    <Panel titulo="Cobertura por zona" subtitulo="Ordenadas por el volumen de despachos que seguían sin ruta">
+      {sinSnapshots ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          {detalleCausaNdPlanificacion("no_snapshot")}
+        </p>
+      ) : (
+        <ul className="space-y-4">
+          {filas.map(({ zona, reporte }) => {
+            const sinSnapshot = reporte?.nd === "no_snapshot";
+            const valor = reporte?.value ?? null;
+            const sinRuta = sinSnapshot || !reporte ? ND : formatearEntero(reporte.unrouted);
+            return (
+              <li key={zona.id} className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="font-medium">{zona.nombre}</span>
+                  <span className="tabular-nums">{formatearPorcentaje(valor)} · {sinRuta} sin ruta</span>
+                </div>
+                <div
+                  className="h-2 overflow-hidden rounded-full bg-muted"
+                  role="progressbar"
+                  aria-label={"Cobertura en " + zona.nombre}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={valor ?? undefined}
+                  aria-valuetext={formatearPorcentaje(valor)}
+                >
+                  {valor !== null && <div className="h-full rounded-full bg-primary" style={{ width: Math.max(0, Math.min(100, valor)) + "%" }} />}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">Los casos excluidos no se suman al denominador. N/D indica que el corte no permite calcular una tasa.</p>
     </Panel>
   );
 }

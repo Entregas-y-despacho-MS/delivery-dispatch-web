@@ -1,4 +1,5 @@
-import { enteroPositivo, esFecha, PERIODO_POR_DEFECTO, rangoDeDias } from "./indicadores.reglas";
+import type { ApiError } from "@/shared/lib/api-error";
+import { enteroPositivo, esFecha, mensajeErrorIndicador, PERIODO_POR_DEFECTO, rangoDeDias } from "./indicadores.reglas";
 import type {
   FiltrosPlanificacion,
   PuntoTendenciaPlanificacion,
@@ -78,4 +79,11 @@ export function nombreBloqueoPlanificacion(detail: string | null, code: string |
   if (detail?.trim()) return detail;
   if (!code) return "Motivo no informado";
   return code.replaceAll("_", " ");
+}
+
+export function mensajeErrorPlanificacion(error: ApiError, nombre: string): string {
+  if (error.code === "INVALID_REPORT_DATE_RANGE") {
+    return "El rango debe ser válido, no superar 366 días y comenzar antes de la fecha final.";
+  }
+  return mensajeErrorIndicador(error, nombre);
 }

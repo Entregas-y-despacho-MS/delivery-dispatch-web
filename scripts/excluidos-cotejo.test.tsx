@@ -205,10 +205,10 @@ const DETALLE: DespachoDetalle = {
   packages: [], route: null, receiver: null, timeline: [], incidents: [], reschedules: [], evidences: [],
 };
 
-function abrirFicha() {
+function abrirFicha(ruta = "/app/despachos/103") {
   render(
     <QueryClientProvider client={cliente()}>
-      <MemoryRouter initialEntries={["/app/despachos/103"]}>
+      <MemoryRouter initialEntries={[ruta]}>
         <Routes><Route path="/app/despachos/:id" element={<DespachoDetallePage />} /></Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -216,6 +216,13 @@ function abrirFicha() {
 }
 
 describe("cancelar desde la ficha 360° (ST-241.4)", () => {
+  it("regresa a Calidad si el retorno local fue validado", async () => {
+    detalle = DETALLE;
+    abrirFicha(`/app/despachos/103?returnTo=${encodeURIComponent("/app/reportes/calidad?causa=vehicle&zona=2")}`);
+    const regresar = await screen.findByRole("link", { name: "Volver a Calidad" });
+    expect(regresar.getAttribute("href")).toBe("/app/reportes/calidad?causa=vehicle&zona=2");
+  });
+
   it("con el despacho asignado, cancela con causal", async () => {
     detalle = DETALLE;
     const u = userEvent.setup();

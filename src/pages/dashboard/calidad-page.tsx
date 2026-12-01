@@ -9,5 +9,12 @@ const CATALOGO_PARAMS = { page: 1, limit: 100 };
 export default function CalidadPage() {
   const zonas = useZonas(CATALOGO_PARAMS);
   const opcionesZona = useMemo(() => zonas.data.map((z) => ({ id: z.id, nombre: z.name })), [zonas.data]);
-  return <CalidadTablero zonas={opcionesZona} />;
+  return (
+    <CalidadTablero
+      zonas={opcionesZona}
+      errorZonas={zonas.isError ? zonas.error : null}
+      cargandoZonas={zonas.isFetching}
+      onReintentarZonas={() => void zonas.refetch()}
+    />
+  );
 }

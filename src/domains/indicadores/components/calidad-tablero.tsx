@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { ErrorAlert } from "@/shared/components/feedback/error-alert";
 import { parseApiError } from "@/shared/lib/api-error";
 import { CAUSAS, GRAVEDADES, causaNdCalidad, causaPrincipal, fraseCalidad, hayFiltrosCalidad } from "../calidad.reglas";
@@ -13,11 +14,18 @@ import { TarjetaKpi } from "./tarjeta-kpi";
  * Dashboard Calidad (ST-385.3, ES-385): medimos despachos afectados y luego abrimos causas y casos. No muestra
  * reclamos, calificaciones ni reprogramaciones como KPI principal. El estado lo decide el back (ES-388).
  */
-export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
+export function CalidadTablero({ zonas, errorZonas = null, cargandoZonas = false, onReintentarZonas }: {
+  zonas: OpcionIndicador[];
+  errorZonas?: unknown | null;
+  cargandoZonas?: boolean;
+  onReintentarZonas?: () => void;
+}) {
+  const location = useLocation();
   const calidad = useCalidad();
   const { filtros, problema, reporte } = calidad;
   const datos = reporte.data;
   const kpi = datos?.kpi;
+  const hayErrorZonas = errorZonas !== null && errorZonas !== undefined;
   const evaluacion = datos?.evaluation ?? null;
 
   const valor = !kpi ? ND : !kpi.available ? ND : kpi.value === null ? SIN_DATOS : formatearPorcentaje(kpi.value);
@@ -37,9 +45,20 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
           <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Reportes / Calidad</p>
           <h1 className="text-3xl font-bold tracking-tight">Calidad e incidencias</h1>
           <p className="text-sm text-muted-foreground">Medimos despachos afectados; luego abrimos los motivos y los casos.</p>
+          <p className="text-xs text-muted-foreground">El período se determina por el inicio de ejecución. Zona horaria: {datos?.period.timeZone ?? "America/La_Paz"}.</p>
         </div>
         <SelectorPeriodo id="calidad-periodo" desde={filtros.desde} hasta={filtros.hasta} onCambiar={calidad.actualizar} />
       </div>
+
+      {hayErrorZonas ? (
+        <ErrorAlert
+          title="No pudimos cargar las zonas"
+          error={errorZonas}
+          description="El catálogo no respondió; este filtro está deshabilitado. Si ya tenías una zona aplicada, se conserva en los resultados hasta reintentar el catálogo."
+          onRetry={onReintentarZonas}
+          isRetrying={cargandoZonas}
+        />
+      ) : null}
 
       <FiltrosIndicador
         prefijo="calidad"
@@ -53,9 +72,9 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
         refrescando={reporte.isFetching}
       >
         <CampoIndicador id="calidad-zona" etiqueta="Zona">
-          <select id="calidad-zona" className={CLASE_SELECT_INDICADOR} value={filtros.zona ?? ""}
+          <select id="calidad-zona" className={CLASE_SELECT_INDICADOR} value={filtros.zona ?? ""} disabled={cargandoZonas || hayErrorZonas}
             onChange={(e) => calidad.actualizar({ zona: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">Todas</option>
+            <option value="">{hayErrorZonas ? "Zonas no disponibles" : cargandoZonas && zonas.length === 0 ? "Cargando zonas…" : "Todas"}</option>
             {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}
           </select>
         </CampoIndicador>
@@ -90,10 +109,11 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
               evaluacion={recortado ? null : evaluacion}
               sinEvaluacion={sinEvaluacion}
               frase={datos && kpi?.available ? fraseCalidad(datos.summary.affectedDispatchCount, datos.summary.startedDispatchCount) : undefined}
-              detalle={kpi && kpi.numerator !== null && kpi.denominator !== null
-                ? `Cada despacho cuenta una sola vez · ${formatearEntero(kpi.numerator)} / ${formatearEntero(kpi.denominator)} · n = ${formatearEntero(kpi.n)}`
+              detalle={datos && kpi && kpi.numerator !== null && kpi.denominator !== null
+                ? `Despachos afectados: ${formatearEntero(datos.summary.affectedDispatchCount)} · iniciados: ${formatearEntero(datos.summary.startedDispatchCount)} · eventos: ${formatearEntero(datos.summary.eventCount)} · n = ${formatearEntero(kpi.n)}`
                 : undefined}
               tendencia={calidad.tendencia}
+              tendenciaLabel={`Tendencia de la tasa de despachos afectados, de más antiguo a más reciente: ${calidad.tendencia.map((v) => v === null ? "sin dato" : formatearPorcentaje(v)).join(", ")}.`}
               accion={accion}
             />
             <CausasCalidad resumen={datos?.summary} cargando={reporte.isLoading} onElegirCausa={(causa) => calidad.actualizar({ causa })} />
@@ -106,6 +126,7 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
             orden={filtros.orden}
             onPagina={calidad.setPagina}
             onOrden={(orden) => calidad.actualizar({ orden })}
+            returnTo={`${location.pathname}${location.search}`}
           />
           {datos && (
             <aside className="rounded-xl border-l-4 border-primary bg-primary/5 px-4 py-3 text-sm">

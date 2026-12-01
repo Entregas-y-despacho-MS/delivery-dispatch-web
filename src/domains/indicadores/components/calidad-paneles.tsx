@@ -5,6 +5,7 @@ import { PaginationControls } from "@/shared/components/common/pagination-contro
 import { StatusBadge } from "@/shared/components/common/status-badge";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { etiquetaMotivoIncidencia } from "../calidad.etiquetas";
 import { CAUSAS, GRAVEDADES } from "../calidad.reglas";
 import { formatearMomento } from "../indicadores.reglas";
 import type { CausaIncidencia, GravedadIncidencia, ReporteCalidadEjecucion } from "../types/calidad.types";
@@ -40,10 +41,10 @@ export function CausasCalidad({ resumen, cargando, onElegirCausa }: {
         <p className="text-sm text-muted-foreground">Sin incidencias en el período.</p>
       ) : (
         <div className="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="space-y-3" aria-label="Por causa">
+          <div className="space-y-3" role="group" aria-label="Eventos por causa">
             {resumen.byCause.map((c) => (
               <div key={c.key}>
-                <BarraClase etiqueta={CAUSAS[c.key]?.etiqueta ?? c.key} cantidad={c.eventCount} total={totalEventos} color={CAUSAS[c.key]?.color ?? "#8a94a6"} />
+                <BarraClase etiqueta={CAUSAS[c.key]?.etiqueta ?? c.key} cantidad={c.eventCount} total={totalEventos} color={CAUSAS[c.key]?.color ?? "#8a94a6"} ariaValueText={`${c.eventCount} ${c.eventCount === 1 ? "evento" : "eventos"}`} />
                 <div className="flex justify-between text-[11px] text-muted-foreground">
                   <span>{c.dispatchCount} despachos</span>
                   {c.eventCount > 0 && <button type="button" className="hover:underline" onClick={() => onElegirCausa(c.key)}>Ver casos</button>}
@@ -51,9 +52,9 @@ export function CausasCalidad({ resumen, cargando, onElegirCausa }: {
               </div>
             ))}
           </div>
-          <div className="space-y-3" aria-label="Por gravedad">
+          <div className="space-y-3" role="group" aria-label="Eventos por gravedad">
             {resumen.bySeverity.map((g) => (
-              <BarraClase key={g.key} etiqueta={`Gravedad ${GRAVEDADES[g.key]?.etiqueta.toLowerCase() ?? g.key}`} cantidad={g.eventCount} total={totalEventos} color={GRAVEDADES[g.key]?.color ?? "#8a94a6"} />
+              <BarraClase key={g.key} etiqueta={`Gravedad ${GRAVEDADES[g.key]?.etiqueta.toLowerCase() ?? g.key}`} cantidad={g.eventCount} total={totalEventos} color={GRAVEDADES[g.key]?.color ?? "#8a94a6"} ariaValueText={`${g.eventCount} ${g.eventCount === 1 ? "evento" : "eventos"}`} />
             ))}
             <dl className="space-y-1 border-t pt-3 text-xs text-muted-foreground">
               <div className="flex justify-between"><dt>Consumieron un intento</dt><dd className="tabular-nums">{resumen.countingAsAttempt.eventCount}</dd></div>
@@ -75,7 +76,7 @@ export function CausasCalidad({ resumen, cargando, onElegirCausa }: {
 const TONO_GRAVEDAD: Record<GravedadIncidencia, "destructive" | "warning"> = { high: "destructive", low: "warning" };
 
 /** Incidencias del período (eventos), cada una abre su despacho. Sin datos del cliente ni evidencia. */
-export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPagina, onOrden }: {
+export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPagina, onOrden, returnTo }: {
   eventos: ReporteCalidadEjecucion["events"] | undefined;
   cargando: boolean;
   ocupado: boolean;
@@ -83,6 +84,7 @@ export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPa
   orden: "asc" | "desc";
   onPagina: (pagina: number) => void;
   onOrden: (orden: "asc" | "desc") => void;
+  returnTo: string;
 }) {
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm" aria-label="Incidencias que requieren respuesta">
@@ -91,7 +93,9 @@ export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPa
           <h2 className="text-lg font-semibold">Incidencias que requieren respuesta</h2>
           <p className="text-xs text-muted-foreground">Abrir el caso enlaza la causa con el despacho.{eventos ? ` ${eventos.meta.total} eventos.` : ""}</p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => onOrden(orden === "desc" ? "asc" : "desc")}>
+        <Button type="button" variant="outline" size="sm" aria-controls="tabla-eventos-calidad"
+          aria-label={orden === "desc" ? "Ordenar por momento: más antiguas primero" : "Ordenar por momento: más recientes primero"}
+          onClick={() => onOrden(orden === "desc" ? "asc" : "desc")}>
           <ArrowDownUp aria-hidden /> {orden === "desc" ? "Más recientes primero" : "Más antiguas primero"}
         </Button>
       </div>
@@ -101,27 +105,27 @@ export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPa
         <p className="py-6 text-center text-sm text-muted-foreground">Sin incidencias con esos filtros.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm" aria-label="Eventos de incidencia">
+          <table id="tabla-eventos-calidad" className="w-full text-sm" aria-label="Eventos de incidencia">
             <thead className="bg-muted/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 font-semibold">Despacho</th>
-                <th className="px-3 py-2 font-semibold">Momento</th>
-                <th className="px-3 py-2 font-semibold">Causa</th>
-                <th className="px-3 py-2 font-semibold">Motivo</th>
-                <th className="px-3 py-2 font-semibold">Gravedad</th>
-                <th className="px-3 py-2 font-semibold">Intento</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Despacho</th>
+                <th scope="col" aria-sort={orden === "desc" ? "descending" : "ascending"} className="px-3 py-2 font-semibold">Momento</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Causa</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Motivo</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Gravedad</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Intento</th>
               </tr>
             </thead>
             <tbody>
               {eventos.data.map((e) => (
                 <tr key={e.dispatchIncidentId} className="border-t">
-                  <td className="px-3 py-2.5"><Link to={`/app/despachos/${e.dispatchId}`} className="font-medium text-primary hover:underline">#{e.dispatchId}</Link></td>
+                  <td className="px-3 py-2.5"><Link to={`/app/despachos/${e.dispatchId}?returnTo=${encodeURIComponent(returnTo)}`} className="font-medium text-primary hover:underline">#{e.dispatchId}</Link></td>
                   <td className="px-3 py-2.5 text-xs tabular-nums">{formatearMomento(e.occurredAt)}</td>
                   <td className="px-3 py-2.5">
                     {CAUSAS[e.causalClass]?.etiqueta ?? e.causalClass}
                     {e.reconstructed && <span className="block text-[11px] text-muted-foreground">Reconstruida</span>}
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-xs">{e.reasonCode}</td>
+                  <td className="px-3 py-2.5 text-xs">{etiquetaMotivoIncidencia(e.reasonCode)}</td>
                   <td className="px-3 py-2.5"><StatusBadge tone={TONO_GRAVEDAD[e.severity] ?? "muted"}>{GRAVEDADES[e.severity]?.etiqueta ?? e.severity}</StatusBadge></td>
                   <td className="px-3 py-2.5 text-xs">{e.countsAsAttempt ? "Intento fallido" : "No consume intento"}</td>
                 </tr>

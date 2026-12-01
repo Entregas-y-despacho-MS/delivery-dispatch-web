@@ -25,7 +25,7 @@ import { parseApiError } from "@/shared/lib/api-error";
 import { ROLES, hasRole } from "@/config/roles";
 import { RequireRole } from "@/shared/guards/require-role";
 import { useAuthStore } from "@/shared/store/use-auth-store";
-import { recuperarRutaPlanificacion } from "./retorno-planificacion";
+import { recuperarRetornoDashboard } from "./retorno-planificacion";
 
 const MOTIVOS_PARAMS = { page: 1, limit: 100, active: true };
 /** Valor por defecto de max_delivery_attempts si el parámetro todavía no está definido. */
@@ -42,7 +42,7 @@ export default function DespachoDetallePage() {
   const despachoId = Number(id);
   const valido = Number.isInteger(despachoId) && despachoId > 0;
   const detalle = useDespachoDetalle(valido ? despachoId : null);
-  const returnTo = recuperarRutaPlanificacion(new URLSearchParams(location.search).get("returnTo"));
+  const retorno = recuperarRetornoDashboard(new URLSearchParams(location.search).get("returnTo"));
   const [reprogramando, setReprogramando] = useState(false);
   const noExiste = !valido || (detalle.isError && parseApiError(detalle.error).status === 404);
 
@@ -78,7 +78,7 @@ export default function DespachoDetallePage() {
         description="Trazabilidad completa del pedido: datos, línea de tiempo, evidencias e incidencias."
       />
       <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link to={returnTo ?? "/app/tablero"}><ArrowLeft aria-hidden /> {returnTo ? "Volver a Planificación" : "Volver al tablero"}</Link>
+        <Link to={retorno?.ruta ?? "/app/tablero"}><ArrowLeft aria-hidden /> {retorno ? `Volver a ${retorno.etiqueta}` : "Volver al tablero"}</Link>
       </Button>
 
       <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">

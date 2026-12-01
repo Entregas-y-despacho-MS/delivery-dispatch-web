@@ -19,9 +19,9 @@ import {
   type FiltrosRecojos,
 } from "../recojos.reglas";
 import type { CategoriaCita, CategoriaRma, ReporteCitasRecojo, ReporteRma } from "../types/recojos.types";
+import type { OpcionIndicador } from "../types/indicadores.types";
 import { BarraClase } from "./barra-clase";
 import { CampoIndicador, CLASE_SELECT_INDICADOR } from "./filtros-indicador";
-import type { OpcionIndicador } from "./servicio-tablero";
 import { TarjetaKpi } from "./tarjeta-kpi";
 
 interface Consulta<T> {

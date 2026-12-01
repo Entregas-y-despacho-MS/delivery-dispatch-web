@@ -89,13 +89,13 @@ describe("inicio por rol (ST-59.3)", () => {
 
 describe("menú por rol (ST-59.3)", () => {
   it("el supervisor conserva sus módulos y accede a configuración", () => {
-    expect(titulos(ROLES.SUPERVISOR)).toEqual(["Mapa", "Flota", "KPIs", "Alertas", "Reclamos", "Tablero", "Despachos", "Reportes", "Configuración"]);
+    expect(titulos(ROLES.SUPERVISOR)).toEqual(["Mapa", "Flota", "KPIs", "Configuración KPI", "Alertas", "Reclamos", "Tablero", "Despachos", "Reportes", "Flota y repartidores", "Configuración"]);
   });
 
   it("el coordinador ve la operación, sus catálogos y la administración que le toca, sin repetidos", () => {
     const menu = titulos(ROLES.COORDINADOR);
     expect(new Set(menu).size).toBe(menu.length);
-    for (const titulo of ["Tablero", "Despachos", "Historial", "Solicitudes de cambio", "Planificación", "Recojos a proveedores", "Reportes", "Zonas de reparto", "Fallas mecánicas", "Usuarios", "Configuración"]) {
+    for (const titulo of ["Tablero", "Despachos", "Historial", "Solicitudes de cambio", "Planificación", "Recojos a proveedores", "Reportes", "Flota y repartidores", "Zonas de reparto", "Fallas mecánicas", "Usuarios", "Configuración"]) {
       expect(menu).toContain(titulo);
     }
     for (const ajeno of ["KPIs", "Alertas", "Umbrales", "Vehículos"]) {
@@ -104,7 +104,7 @@ describe("menú por rol (ST-59.3)", () => {
   });
 
   it("el administrador ve su política de seguridad en configuración", () => {
-    expect(titulos(ROLES.ADMIN)).toEqual(["Usuarios", "Configuración", "Auditoría"]);
+    expect(titulos(ROLES.ADMIN)).toEqual(["Usuarios", "Configuración", "Reglas KPI", "Auditoría"]);
   });
 
   it("cada ítem del menú lleva a una ruta que su rol puede abrir", async () => {

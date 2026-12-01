@@ -134,7 +134,7 @@ export default function FlotaRendimientoPage() {
           )}
           <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
             <FleetVehicleFailuresTable
-              key={`${dashboard.range.from}|${dashboard.range.to}|${dashboard.vehicleType}|${dashboard.shift}`}
+              key={`vehicles|${dashboard.range.from}|${dashboard.range.to}|${dashboard.vehicleType}|${dashboard.shift}`}
               rows={dashboard.vehiculos.data?.data ?? []}
               pagination={dashboard.vehiculos.data?.meta}
               page={dashboard.vehiclePage}
@@ -144,7 +144,7 @@ export default function FlotaRendimientoPage() {
               onPageChange={dashboard.setVehiclePage}
             />
             <DriverDelayTable
-              key={`${dashboard.range.from}|${dashboard.range.to}|${dashboard.vehicleType}|${dashboard.shift}`}
+              key={`drivers|${dashboard.range.from}|${dashboard.range.to}|${dashboard.vehicleType}|${dashboard.shift}`}
               rows={dashboard.repartidores.data?.data ?? []}
               pagination={dashboard.repartidores.data?.meta}
               page={dashboard.driverPage}

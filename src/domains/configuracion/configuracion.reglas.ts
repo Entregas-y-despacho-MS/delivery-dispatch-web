@@ -17,7 +17,6 @@ const MINUTOS_SEMANA = 7 * 24 * 60;
 export const REGLAS_PARAMETROS: Record<ClaveParametroOperativo, Regla> = {
   delivery_window_start: { tipo: "hora" },
   delivery_window_end: { tipo: "hora" },
-  sla_alert_threshold_pct: { tipo: "entero", min: 1, max: 100, unidad: "%" },
   morning_window_start: { tipo: "hora" },
   morning_window_end: { tipo: "hora" },
   afternoon_window_start: { tipo: "hora" },

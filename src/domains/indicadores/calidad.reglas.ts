@@ -26,9 +26,9 @@ export const CAUSAS_ND_CALIDAD: Record<string, string> = {
 };
 export const causaNdCalidad = (causa: string | null | undefined) => (causa ? CAUSAS_ND_CALIDAD[causa] ?? causa : null);
 
-/** «29 de 348 ejecutados tuvieron un problema». */
+/** Explica cuántos despachos iniciados registraron al menos una incidencia. */
 export const fraseCalidad = (afectados: number, iniciados: number) =>
-  `${afectados} de ${iniciados} ejecutados ${afectados === 1 ? "tuvo" : "tuvieron"} un problema`;
+  `${afectados} de ${iniciados} despachos iniciados ${afectados === 1 ? "registró una incidencia" : "registraron incidencias"}`;
 
 /** La causa con más despachos afectados (para la acción sugerida); null si no hubo incidencias. */
 export function causaPrincipal(porCausa: readonly { key: CausaIncidencia; dispatchCount: number }[]): CausaIncidencia | null {
@@ -75,8 +75,8 @@ export function leerFiltrosCalidad(url: URLSearchParams, ahora = Date.now()): Fi
     desde: esFecha(desde) ? desde : base.desde,
     hasta: esFecha(hasta) ? hasta : base.hasta,
     zona: enteroPositivo(url.get("zona")),
-    causa: causa && causa in CAUSAS ? (causa as CausaIncidencia) : null,
-    gravedad: gravedad && gravedad in GRAVEDADES ? (gravedad as GravedadIncidencia) : null,
+    causa: causa && Object.prototype.hasOwnProperty.call(CAUSAS, causa) ? (causa as CausaIncidencia) : null,
+    gravedad: gravedad && Object.prototype.hasOwnProperty.call(GRAVEDADES, gravedad) ? (gravedad as GravedadIncidencia) : null,
     intento: intento === "si" ? true : intento === "no" ? false : null,
     pagina: enteroPositivo(url.get("pagina")) ?? 1,
     orden: url.get("orden") === "asc" ? "asc" : "desc",

@@ -10,6 +10,8 @@ const { default: api } = await import("@/shared/lib/axios");
 const { CalidadTablero } = await import("@/domains/indicadores");
 // oxlint-disable-next-line no-restricted-imports -- las pruebas revisan las reglas directamente.
 const reglas = await import("@/domains/indicadores/calidad.reglas");
+// oxlint-disable-next-line no-restricted-imports -- la prueba comprueba etiquetas históricas y desconocidas.
+const etiquetas = await import("@/domains/indicadores/calidad.etiquetas");
 
 const REGLA = { ruleVersionId: 9, deliveryZoneId: null, targetValue: 5, criticalValue: 10, minSample: 30, evaluationWindowDays: 30, alertCountThreshold: null, alertWindowDays: null, changeReason: "x", exceptionJustification: null, validFrom: "2026-11-01", validTo: null };
 const evaluacion = (e: Record<string, unknown> = {}) => ({
@@ -89,7 +91,13 @@ describe("reglas de Calidad (ST-385.3)", () => {
     expect(reglas.leerFiltrosCalidad(new URLSearchParams("causa=marciano"))).toMatchObject({ causa: null });
     expect(reglas.leerFiltrosCalidad(new URLSearchParams("causa=constructor&gravedad=toString"))).toMatchObject({ causa: null, gravedad: null });
     expect(reglas.fraseCalidad(29, 348)).toBe("29 de 348 despachos iniciados registraron incidencias");
+    expect(etiquetas.etiquetaMotivoIncidencia("INC-CUST-ABSENT")).toBe("Cliente ausente");
+    expect(etiquetas.etiquetaMotivoIncidencia("NEW_REASON_CODE")).toBe("New reason code");
     expect(reglas.causaPrincipal(reporte().summary.byCause as never)).toBe("customer");
+  });
+
+  it("mantiene los motivos desconocidos como texto inerte", () => {
+    expect(etiquetas.etiquetaMotivoIncidencia("<img src=x onerror=alert(1)>")).toBe("<img src=x onerror=alert(1)>");
   });
 });
 

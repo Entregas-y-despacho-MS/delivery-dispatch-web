@@ -1,5 +1,6 @@
 import { ErrorAlert } from "@/shared/components/feedback/error-alert";
 import { parseApiError } from "@/shared/lib/api-error";
+import { useLocation } from "react-router-dom";
 import { CAUSAS, GRAVEDADES, causaNdCalidad, causaPrincipal, fraseCalidad, hayFiltrosCalidad } from "../calidad.reglas";
 import { useCalidad } from "../hooks/use-calidad";
 import { formatearEntero, formatearPorcentaje, mensajeErrorIndicador, ND, SIN_DATOS } from "../indicadores.reglas";
@@ -14,6 +15,7 @@ import { TarjetaKpi } from "./tarjeta-kpi";
  * reclamos, calificaciones ni reprogramaciones como KPI principal. El estado lo decide el back (ES-388).
  */
 export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
+  const location = useLocation();
   const calidad = useCalidad();
   const { filtros, problema, reporte } = calidad;
   const datos = reporte.data;
@@ -37,6 +39,7 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
           <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Reportes / Calidad</p>
           <h1 className="text-3xl font-bold tracking-tight">Calidad e incidencias</h1>
           <p className="text-sm text-muted-foreground">Medimos despachos afectados; luego abrimos los motivos y los casos.</p>
+          <p className="text-xs text-muted-foreground">El período se determina por el inicio de ejecución. Zona horaria: {datos?.period.timeZone ?? "America/La_Paz"}.</p>
         </div>
         <SelectorPeriodo id="calidad-periodo" desde={filtros.desde} hasta={filtros.hasta} onCambiar={calidad.actualizar} />
       </div>
@@ -90,10 +93,11 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
               evaluacion={recortado ? null : evaluacion}
               sinEvaluacion={sinEvaluacion}
               frase={datos && kpi?.available ? fraseCalidad(datos.summary.affectedDispatchCount, datos.summary.startedDispatchCount) : undefined}
-              detalle={kpi && kpi.numerator !== null && kpi.denominator !== null
-                ? `Cada despacho cuenta una sola vez · ${formatearEntero(kpi.numerator)} / ${formatearEntero(kpi.denominator)} · n = ${formatearEntero(kpi.n)}`
+              detalle={datos && kpi && kpi.numerator !== null && kpi.denominator !== null
+                ? `Despachos afectados: ${formatearEntero(datos.summary.affectedDispatchCount)} · iniciados: ${formatearEntero(datos.summary.startedDispatchCount)} · eventos: ${formatearEntero(datos.summary.eventCount)} · n = ${formatearEntero(kpi.n)}`
                 : undefined}
               tendencia={calidad.tendencia}
+              tendenciaLabel={`Tendencia de la tasa de despachos afectados, de más antiguo a más reciente: ${calidad.tendencia.map((v) => v === null ? "sin dato" : `${formatearPorcentaje(v)} por ciento`).join(", ")}.`}
               accion={accion}
             />
             <CausasCalidad resumen={datos?.summary} cargando={reporte.isLoading} onElegirCausa={(causa) => calidad.actualizar({ causa })} />
@@ -106,6 +110,7 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
             orden={filtros.orden}
             onPagina={calidad.setPagina}
             onOrden={(orden) => calidad.actualizar({ orden })}
+            returnTo={`${location.pathname}${location.search}`}
           />
           {datos && (
             <aside className="rounded-xl border-l-4 border-primary bg-primary/5 px-4 py-3 text-sm">

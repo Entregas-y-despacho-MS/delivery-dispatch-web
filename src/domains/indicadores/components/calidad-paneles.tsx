@@ -5,6 +5,7 @@ import { PaginationControls } from "@/shared/components/common/pagination-contro
 import { StatusBadge } from "@/shared/components/common/status-badge";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { etiquetaMotivoIncidencia } from "../calidad.etiquetas";
 import { CAUSAS, GRAVEDADES } from "../calidad.reglas";
 import { formatearMomento } from "../indicadores.reglas";
 import type { CausaIncidencia, GravedadIncidencia, ReporteCalidadEjecucion } from "../types/calidad.types";
@@ -75,7 +76,7 @@ export function CausasCalidad({ resumen, cargando, onElegirCausa }: {
 const TONO_GRAVEDAD: Record<GravedadIncidencia, "destructive" | "warning"> = { high: "destructive", low: "warning" };
 
 /** Incidencias del período (eventos), cada una abre su despacho. Sin datos del cliente ni evidencia. */
-export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPagina, onOrden }: {
+export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPagina, onOrden, returnTo }: {
   eventos: ReporteCalidadEjecucion["events"] | undefined;
   cargando: boolean;
   ocupado: boolean;
@@ -83,6 +84,7 @@ export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPa
   orden: "asc" | "desc";
   onPagina: (pagina: number) => void;
   onOrden: (orden: "asc" | "desc") => void;
+  returnTo: string;
 }) {
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm" aria-label="Incidencias que requieren respuesta">
@@ -115,13 +117,13 @@ export function EventosCalidad({ eventos, cargando, ocupado, pagina, orden, onPa
             <tbody>
               {eventos.data.map((e) => (
                 <tr key={e.dispatchIncidentId} className="border-t">
-                  <td className="px-3 py-2.5"><Link to={`/app/despachos/${e.dispatchId}`} className="font-medium text-primary hover:underline">#{e.dispatchId}</Link></td>
+                  <td className="px-3 py-2.5"><Link to={`/app/despachos/${e.dispatchId}?returnTo=${encodeURIComponent(returnTo)}`} className="font-medium text-primary hover:underline">#{e.dispatchId}</Link></td>
                   <td className="px-3 py-2.5 text-xs tabular-nums">{formatearMomento(e.occurredAt)}</td>
                   <td className="px-3 py-2.5">
                     {CAUSAS[e.causalClass]?.etiqueta ?? e.causalClass}
                     {e.reconstructed && <span className="block text-[11px] text-muted-foreground">Reconstruida</span>}
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-xs">{e.reasonCode}</td>
+                  <td className="px-3 py-2.5 text-xs">{etiquetaMotivoIncidencia(e.reasonCode)}</td>
                   <td className="px-3 py-2.5"><StatusBadge tone={TONO_GRAVEDAD[e.severity] ?? "muted"}>{GRAVEDADES[e.severity]?.etiqueta ?? e.severity}</StatusBadge></td>
                   <td className="px-3 py-2.5 text-xs">{e.countsAsAttempt ? "Intento fallido" : "No consume intento"}</td>
                 </tr>

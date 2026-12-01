@@ -140,17 +140,17 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
                 <table className="w-full text-sm" aria-label="Citas de recojo">
                   <thead className="bg-muted/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">Recojo</th>
-                      <th className="px-3 py-2 font-semibold">Proveedor · OC</th>
-                      <th className="px-3 py-2 font-semibold">Resultado</th>
-                      <th className="px-3 py-2 font-semibold">Ventana aceptada</th>
-                      <th className="px-3 py-2 font-semibold">Atraso</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Recojo</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Proveedor · OC</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Resultado</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Ventana aceptada</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Atraso</th>
                     </tr>
                   </thead>
                   <tbody>
                     {datos.data.map((cita) => (
                       <tr key={cita.dispatchId} className="border-t align-top">
-                        <td className="px-3 py-2.5"><Link to={`/app/despachos/${cita.dispatchId}?returnTo=${encodeURIComponent(returnTo)}`} className="font-medium text-primary hover:underline">#{cita.dispatchId}</Link></td>
+                        <td className="px-3 py-2.5"><Link to={`/app/despachos/${cita.dispatchId}?returnTo=${encodeURIComponent(returnTo)}`} aria-label={`Abrir el despacho ${cita.dispatchId} del recojo`} className="rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">#{cita.dispatchId}</Link></td>
                         <td className="px-3 py-2.5">{cita.supplierName ?? cita.supplierId ?? "Proveedor sin registrar"}<span className="block font-mono text-xs text-muted-foreground">{cita.purchaseOrderRef ?? "—"}</span></td>
                         <td className="px-3 py-2.5"><StatusBadge tone={cita.category === "onTime" ? "success" : CATEGORIAS_CITA[cita.category]?.enTasa ? "destructive" : "muted"}>{CATEGORIAS_CITA[cita.category]?.etiqueta ?? cita.category}</StatusBadge></td>
                         <td className="px-3 py-2.5 text-xs">
@@ -275,11 +275,11 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
                 <table className="w-full text-sm" aria-label="Devoluciones RMA">
                   <thead className="bg-muted/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">RMA</th>
-                      <th className="px-3 py-2 font-semibold">Aprobado</th>
-                      <th className="px-3 py-2 font-semibold">Estado</th>
-                      <th className="px-3 py-2 font-semibold">Etapa del recojo</th>
-                      <th className="px-3 py-2 font-semibold">Días</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">RMA</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Aprobado</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Estado</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Etapa del recojo</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Días</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -288,7 +288,7 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
                       return (
                         <tr key={r.rmaId} className="border-t">
                           <td className="px-3 py-2.5 font-mono text-xs font-semibold">
-                            {r.pickupDispatchId ? <Link to={`/app/despachos/${r.pickupDispatchId}?returnTo=${encodeURIComponent(returnTo)}`} className="text-primary hover:underline">{r.rmaId}</Link> : r.rmaId}
+                            {r.pickupDispatchId ? <Link to={`/app/despachos/${r.pickupDispatchId}?returnTo=${encodeURIComponent(returnTo)}`} aria-label={`Abrir el despacho ${r.pickupDispatchId} de la devolución ${r.rmaId}`} className="rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{r.rmaId}</Link> : r.rmaId}
                           </td>
                           <td className="px-3 py-2.5 text-xs">{r.approvedAt ? formatearDia(r.approvedAt.slice(0, 10)) : "Sin aprobación"}</td>
                           <td className="px-3 py-2.5">{CATEGORIAS_RMA[r.category] ?? r.category}</td>

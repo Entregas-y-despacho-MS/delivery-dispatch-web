@@ -151,11 +151,11 @@ describe("dashboard Recojos y devoluciones (ST-387.4)", () => {
     const trabajo = within(screen.getByRole("region", { name: "RMA · el trabajo que falta" }));
     expect(trabajo.getByText("8")).toBeTruthy();
     const tabla = within(screen.getByRole("table", { name: "Devoluciones RMA" }));
-    expect(tabla.getByRole("link", { name: "RMA-071" }).getAttribute("href")).toContain("/app/despachos/900?returnTo=");
+    expect(tabla.getByRole("link", { name: "Abrir el despacho 900 de la devolución RMA-071" }).getAttribute("href")).toContain("/app/despachos/900?returnTo=");
     expect(tabla.getAllByRole("columnheader").every((header) => header.getAttribute("scope") === "col")).toBe(true);
     expect(tabla.getByText("7,0 días").className).toContain("text-destructive");
     const citasTabla = within(screen.getByRole("table", { name: "Citas de recojo" }));
-    expect(citasTabla.getByRole("link", { name: "#501" }).getAttribute("href")).toContain("/app/despachos/501?returnTo=");
+    expect(citasTabla.getByRole("link", { name: "Abrir el despacho 501 del recojo" }).getAttribute("href")).toContain("/app/despachos/501?returnTo=");
     expect(citasTabla.getByText(/cuenta la aceptada/)).toBeTruthy();
   });
 
@@ -212,7 +212,7 @@ describe("dashboard Recojos y devoluciones (ST-387.4)", () => {
 
   it("regresa al dashboard conservando el período y los filtros", async () => {
     abrir("/app/reportes/recojos-rma?desde=2026-11-01&hasta=2026-11-30&almacenRma=2&categoriaRma=open");
-    const enlace = await screen.findByRole("link", { name: "RMA-071" });
+    const enlace = await screen.findByRole("link", { name: "Abrir el despacho 900 de la devolución RMA-071" });
     expect(enlace.getAttribute("href")).toContain("?returnTo=%2Fapp%2Freportes%2Frecojos-rma%3F");
     expect(enlace.getAttribute("href")).toContain("almacenRma%3D2");
     expect(enlace.getAttribute("href")).toContain("categoriaRma%3Dopen");

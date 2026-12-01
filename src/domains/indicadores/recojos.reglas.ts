@@ -41,6 +41,20 @@ const dias = new Intl.NumberFormat("es-BO", { minimumFractionDigits: 1, maximumF
 /** 3.4 → «3,4 días»; null → «N/D». */
 export const formatearDias = (valor: number | null) => (valor === null ? "N/D" : `${dias.format(valor)} ${valor === 1 ? "día" : "días"}`);
 
+/** Fecha que asigna cada cita a la cohorte del KPI 6. */
+export function etiquetaFechaBaseCitas(dateBasis: string): string {
+  if (dateBasis === "window_end") return "Cohorte: fin de la ventana aceptada (día Bolivia, inclusive).";
+  return "Cohorte: fecha de cita informada por el servicio (día Bolivia, inclusive).";
+}
+
+/** La cohorte RMA usa recepción para recibidas y aprobación para casos aún sin recibir. */
+export function etiquetaFechaBaseRma(dateBasis: string): string {
+  if (dateBasis === "received_at_or_approved_at") {
+    return "Cohorte: recepción física para las recibidas; aprobación de Inventarios para las no recibidas (día Bolivia, inclusive).";
+  }
+  return "Cohorte: fecha de cohorte informada por el servicio para RMA recibidas y no recibidas (día Bolivia, inclusive).";
+}
+
 /** «46 de 50 citas vencidas cumplidas». */
 export const fraseCitas = (numerador: number, denominador: number) => `${numerador} de ${denominador} citas vencidas cumplidas`;
 
@@ -49,9 +63,9 @@ export const fraseRma = (n: number) => `Mediana de ${n} ${n === 1 ? "devolución
 
 /** Las abiertas no se esconden detrás de la mediana. */
 export function detalleAbiertas(abiertas: { count: number; oldestAgeDays: number | null }): string {
-  if (abiertas.count === 0) return "Sin devoluciones abiertas";
+  if (abiertas.count === 0) return "Sin devoluciones abiertas aprobadas en el período";
   const vieja = abiertas.oldestAgeDays === null ? "" : `; la más antigua lleva ${formatearDias(abiertas.oldestAgeDays)}`;
-  return `${abiertas.count} ${abiertas.count === 1 ? "abierta" : "abiertas"}${vieja}`;
+  return `${abiertas.count} ${abiertas.count === 1 ? "abierta" : "abiertas"} aprobadas en el período${vieja}`;
 }
 
 /* ── Filtros en la URL: período común y filtros propios de cada sección ── */

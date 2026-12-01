@@ -13,6 +13,8 @@ import {
   CATEGORIAS_RMA,
   causaNdRecojos,
   detalleAbiertas,
+  etiquetaFechaBaseCitas,
+  etiquetaFechaBaseRma,
   formatearDias,
   fraseCitas,
   fraseRma,
@@ -99,7 +101,7 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
             evaluacion={datos?.evaluation ?? null}
             sinEvaluacion={datos ? sinEvaluacion(datos.filtered, causaNdRecojos(datos.unavailableReason)) : undefined}
             frase={datos && datos.value !== null ? fraseCitas(datos.numerator, datos.denominator) : undefined}
-            detalle={datos ? `Pendientes vencidos cuentan como falla · n = ${formatearEntero(datos.n)}` : undefined}
+            detalle={datos ? `${etiquetaFechaBaseCitas(datos.dateBasis)} Muestra n = ${formatearEntero(datos.n)} citas vencidas elegibles · Los pendientes vencidos cuentan como falla.` : undefined}
             tendencia={tendencia}
             accion={datos && (datos.evaluation?.status === "critical" || datos.evaluation?.status === "warning") ? "Ajustar agenda y ruta de recojos" : null}
           />
@@ -223,11 +225,11 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
             evaluacion={datos?.evaluation ?? null}
             sinEvaluacion={datos ? sinEvaluacion(datos.filtered, causaNdRecojos(datos.unavailableReason)) : undefined}
             frase={datos && datos.value !== null ? fraseRma(datos.n) : undefined}
-            detalle={datos ? detalleAbiertas(datos.open) : undefined}
+            detalle={datos ? `${etiquetaFechaBaseRma(datos.dateBasis)} Muestra de la mediana: n = ${formatearEntero(datos.n)} RMA recibidas con reloj · ${detalleAbiertas(datos.open)}` : undefined}
             tendencia={tendencia}
             accion={datos && (datos.evaluation?.status === "critical" || datos.evaluation?.status === "warning") ? "Desbloquear retornos abiertos" : null}
           />
-          <Bloque titulo="RMA · el trabajo que falta" subtitulo="Una mediana de cerrados nunca oculta los abiertos">
+          <Bloque titulo="RMA · el trabajo que falta" subtitulo="Abiertas, fallidas y canceladas aprobadas en el período; no representan el backlog total">
             {consulta.isLoading || !datos ? <Skeleton className="h-28 w-full" /> : (
               <div className="space-y-4">
                 <dl className="grid gap-3 sm:grid-cols-3">

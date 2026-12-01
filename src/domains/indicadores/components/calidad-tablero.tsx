@@ -4,9 +4,9 @@ import { CAUSAS, GRAVEDADES, causaNdCalidad, causaPrincipal, fraseCalidad, hayFi
 import { useCalidad } from "../hooks/use-calidad";
 import { formatearEntero, formatearPorcentaje, mensajeErrorIndicador, ND, SIN_DATOS } from "../indicadores.reglas";
 import type { CausaIncidencia, GravedadIncidencia } from "../types/calidad.types";
+import type { OpcionIndicador } from "../types/indicadores.types";
 import { CampoIndicador, CLASE_SELECT_INDICADOR, FiltrosIndicador, SelectorPeriodo } from "./filtros-indicador";
 import { CausasCalidad, EventosCalidad } from "./calidad-paneles";
-import type { OpcionIndicador } from "./servicio-tablero";
 import { TarjetaKpi } from "./tarjeta-kpi";
 
 /**

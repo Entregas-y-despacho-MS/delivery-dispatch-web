@@ -178,10 +178,13 @@ describe("dashboard Recojos y devoluciones (ST-387.4)", () => {
   it("cambiar un filtro de RMA conserva la página elegida en citas", async () => {
     const user = userEvent.setup();
     abrir("/app/reportes/recojos-rma?paginaCita=2&paginaRma=3");
-    await kpi7();
+    await Promise.all([kpi6(), kpi7()]);
+    const citasAntes = pedidos("/reports/pickup-appointments").length;
     await user.selectOptions(screen.getByLabelText("Categoría de la devolución"), "open");
     await waitFor(() => expect(screen.getByTestId("ubicacion").textContent).toContain("paginaCita=2"));
     expect(screen.getByTestId("ubicacion").textContent).not.toContain("paginaRma=");
+    await waitFor(() => expect(pedidos("/reports/rma-receipts").at(-1)).toMatchObject({ category: "open" }));
+    expect(pedidos("/reports/pickup-appointments")).toHaveLength(citasAntes);
   });
 
   it("cambiar un filtro de citas conserva la página elegida en RMA", async () => {

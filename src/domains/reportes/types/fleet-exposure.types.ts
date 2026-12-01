@@ -32,6 +32,13 @@ export interface ExposurePageParams extends ExposureFilters {
   limit: number;
 }
 
+export interface FleetFailureEventsParams {
+  from: string;
+  to: string;
+  page: number;
+  limit: number;
+}
+
 export interface ExposurePagination {
   page: number;
   limit: number;

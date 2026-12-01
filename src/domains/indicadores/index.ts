@@ -1,5 +1,10 @@
 export type { EvaluacionKpi } from "./types/kpi.types";
 export type { OpcionIndicador } from "./types/indicadores.types";
+export type {
+  CasosColaPlanificacion,
+  ParametrosCoberturaPlanificacion,
+  ReporteCoberturaPlanificacion,
+} from "./types/planificacion.types";
 // Dashboard Servicio y promesas (ST-383.3).
 export { ServicioTablero } from "./components/servicio-tablero";
 // Dashboard de cobertura de planificación al corte (ST-384.3).

@@ -31,7 +31,7 @@ const rma = (r: Record<string, unknown> = {}) => ({
   kpiCode: "rma_receipt_cycle", formula: "x", dateBasis: "received_at", period: { from: "2026-11-01", to: "2026-11-30" }, asOf: "2026-11-30T15:00:00Z",
   value: 3.4, n: 26, unavailableReason: null, receivedCount: 26, receivedWithoutApprovalCount: 1, inconsistentDatesCount: 0, withoutCrmCorrelationCount: 2,
   open: pendiente(8, 4, 7), failed: pendiente(1, 6, 6), cancelled: pendiente(0, null, null), filtered: false,
-  evaluation: evaluacion({ code: "rma_receipt_cycle", betterDirection: "lower", status: "warning", label: "Alerta", reason: null, ruleVersionId: 3, rule: { targetValue: 3, criticalValue: 5 } }),
+  evaluation: evaluacion({ code: "rma_receipt_cycle", betterDirection: "lower", status: "warning", label: "Alerta", reason: null, ruleVersionId: 3, rule: { ruleVersionId: 3, targetValue: 3, criticalValue: 5 } }),
   ruleVersionId: 3,
   data: [{ rmaId: "RMA-071", category: "open", pickupDispatchId: 900, pickupStatus: "picked_up_in_transit", approvedAt: "2026-11-17T12:00:00Z", receivedAt: null, receivedResult: null,
     receivedStatus: null, receiptCorrected: false, crmCaseId: "CRM-1", cancelledAt: null, cancellationSource: null, days: 7 }],
@@ -110,6 +110,8 @@ describe("dashboard Recojos y devoluciones (ST-387.3)", () => {
     expect(within(siete).getByText("3,4 días")).toBeTruthy();
     expect(within(siete).getByText("Mediana de 26 devoluciones recibidas")).toBeTruthy();
     expect(within(siete).getByText(/Desbloquear retornos abiertos/)).toBeTruthy();
+    // ST-388.4: la meta del KPI 7 se escribe en días, no en porcentaje.
+    expect(within(siete).getByText("Meta 3,0 días · crítico 5,0 días · regla v3")).toBeTruthy();
   });
 
   it("los abiertos no se esconden detrás de la mediana y cada caso abre su recojo", async () => {

@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { QUERY_POLICIES } from "@/shared/lib/query-policies";
 import { tramosDelPeriodo } from "../calidad.reglas";
-import { problemaPeriodo } from "../indicadores.reglas";
+import { diasDelRango, problemaPeriodo } from "../indicadores.reglas";
 import { escribirFiltrosRecojos, leerFiltrosRecojos, paramsCitas, paramsRma, type FiltrosRecojos } from "../recojos.reglas";
 import { listarAlmacenesIndicador, obtenerCitasRecojo, obtenerRecepcionRma } from "../services/recojos.service";
 
@@ -58,7 +58,14 @@ export function useRecojos() {
     rma,
     almacenes: almacenes.data ?? [],
     tendenciaCitas: tendenciaCitas.map((q) => q.data?.value ?? null),
-    tendenciaRma: tendenciaRma.map((q) => ({ mediana: q.data?.value ?? null, abiertas: q.data?.open.count ?? null })),
+    tendenciaRma: tendenciaRma.map((q, index) => {
+      const tramo = tramos[index];
+      return {
+        mediana: q.data?.value ?? null,
+        abiertas: q.data?.open.count ?? null,
+        duracionDias: tramo ? diasDelRango(tramo.desde, tramo.hasta) : null,
+      };
+    }),
     actualizarPeriodo,
     actualizarCitas,
     actualizarRma,

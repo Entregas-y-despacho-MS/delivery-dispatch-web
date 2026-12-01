@@ -105,16 +105,20 @@ describe("reglas de Recojos y devoluciones (ST-387.4)", () => {
 
   it("detecta una lectura mixta si baja la mediana y aumenta la cohorte abierta", () => {
     expect(reglas.hayTendenciaMixtaRma([
-      { mediana: 5, abiertas: 3 },
-      { mediana: 3, abiertas: 7 },
+      { mediana: 5, abiertas: 3, duracionDias: 4 },
+      { mediana: 3, abiertas: 7, duracionDias: 4 },
     ])).toBe(true);
     expect(reglas.hayTendenciaMixtaRma([
-      { mediana: 5, abiertas: 3 },
-      { mediana: 3, abiertas: 3 },
+      { mediana: 5, abiertas: 3, duracionDias: 4 },
+      { mediana: 3, abiertas: 3, duracionDias: 4 },
     ])).toBe(false);
     expect(reglas.hayTendenciaMixtaRma([
-      { mediana: 5, abiertas: 3 },
-      { mediana: null, abiertas: 7 },
+      { mediana: 5, abiertas: 3, duracionDias: 4 },
+      { mediana: null, abiertas: 7, duracionDias: 4 },
+    ])).toBe(false);
+    expect(reglas.hayTendenciaMixtaRma([
+      { mediana: 5, abiertas: 3, duracionDias: 2 },
+      { mediana: 3, abiertas: 7, duracionDias: 4 },
     ])).toBe(false);
   });
 
@@ -150,6 +154,7 @@ describe("dashboard Recojos y devoluciones (ST-387.4)", () => {
     await kpi7();
     const trabajo = within(screen.getByRole("region", { name: "RMA · el trabajo que falta" }));
     expect(trabajo.getByText("8")).toBeTruthy();
+    expect(trabajo.getByText(/Antigüedad al corte/)).toBeTruthy();
     const tabla = within(screen.getByRole("table", { name: "Devoluciones RMA" }));
     expect(tabla.getByRole("link", { name: "Abrir el despacho 900 de la devolución RMA-071" }).getAttribute("href")).toContain("/app/despachos/900?returnTo=");
     expect(tabla.getAllByRole("columnheader").every((header) => header.getAttribute("scope") === "col")).toBe(true);

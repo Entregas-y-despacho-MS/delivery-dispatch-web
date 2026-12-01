@@ -11,6 +11,7 @@ export const DETALLE_POR_PAGINA = 10;
 export interface PuntoTendenciaRma {
   mediana: number | null;
   abiertas: number | null;
+  duracionDias: number | null;
 }
 
 /** No interpreta una mediana menor como progreso general cuando crece la cohorte abierta. */
@@ -20,6 +21,7 @@ export function hayTendenciaMixtaRma(puntos: readonly PuntoTendenciaRma[]): bool
     const anterior = puntos[indice - 1];
     return anterior.mediana !== null && actual.mediana !== null
       && anterior.abiertas !== null && actual.abiertas !== null
+      && anterior.duracionDias !== null && actual.duracionDias === anterior.duracionDias
       && actual.mediana < anterior.mediana
       && actual.abiertas > anterior.abiertas;
   });
@@ -60,16 +62,16 @@ export const formatearDias = (valor: number | null) => (valor === null ? "N/D" :
 
 /** Fecha que asigna cada cita a la cohorte del KPI 6. */
 export function etiquetaFechaBaseCitas(dateBasis: string): string {
-  if (dateBasis === "window_end") return "Cohorte: fin de la ventana aceptada (día Bolivia, inclusive).";
-  return "Cohorte: fecha de cita informada por el servicio (día Bolivia, inclusive).";
+  if (dateBasis === "window_end") return "Cohorte: fin de la ventana aceptada (fechas locales de Bolivia, incluidos ambos extremos).";
+  return "Cohorte: fecha de cita informada por el servicio (fechas locales de Bolivia, incluidos ambos extremos).";
 }
 
 /** La cohorte RMA usa recepción para recibidas y aprobación para casos aún sin recibir. */
 export function etiquetaFechaBaseRma(dateBasis: string): string {
   if (dateBasis === "received_at_or_approved_at") {
-    return "Cohorte: recepción física para las recibidas; aprobación de Inventarios para las no recibidas (día Bolivia, inclusive).";
+    return "Cohorte: recepción física para las recibidas; aprobación de Inventarios para las no recibidas (fechas locales de Bolivia, incluidos ambos extremos).";
   }
-  return "Cohorte: fecha de cohorte informada por el servicio para RMA recibidas y no recibidas (día Bolivia, inclusive).";
+  return "Cohorte: fecha de cohorte informada por el servicio para RMA recibidas y no recibidas (fechas locales de Bolivia, incluidos ambos extremos).";
 }
 
 /** «46 de 50 citas vencidas cumplidas». */

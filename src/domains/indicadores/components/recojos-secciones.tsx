@@ -234,7 +234,9 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
             tendenciaLabel={`Tendencia de la mediana en días de RMA recibidas, de más antiguo a más reciente: ${tendencia.map(({ mediana }) => mediana === null ? "sin datos" : formatearDias(mediana)).join(", ")}.`}
             accion={datos && (datos.evaluation?.status === "critical" || datos.evaluation?.status === "warning") ? "Desbloquear retornos abiertos" : null}
           />
-          <Bloque titulo="RMA · el trabajo que falta" subtitulo="Abiertas, fallidas y canceladas aprobadas en el período; no representan el backlog total">
+          <Bloque titulo="RMA · el trabajo que falta" subtitulo={datos
+            ? `Abiertas, fallidas y canceladas de la cohorte aprobada en el período; no son el backlog total. Antigüedad al corte ${formatearMomento(datos.asOf)}.`
+            : "Abiertas, fallidas y canceladas de la cohorte aprobada en el período; no son el backlog total."}>
             {consulta.isLoading || !datos ? <Skeleton className="h-28 w-full" /> : (
               <div className="space-y-4">
                 <dl className="grid gap-3 sm:grid-cols-3">

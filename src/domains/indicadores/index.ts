@@ -3,3 +3,5 @@ export type { EvaluacionKpi } from "./types/kpi.types";
 export { ServicioTablero, type OpcionIndicador } from "./components/servicio-tablero";
 // Dashboard Calidad (ST-385.3).
 export { CalidadTablero } from "./components/calidad-tablero";
+// Dashboard Recojos y devoluciones (ST-387.3).
+export { RecojosTablero } from "./components/recojos-tablero";

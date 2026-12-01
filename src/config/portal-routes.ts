@@ -42,6 +42,8 @@ export const PORTAL_ROUTES = {
   servicio: { path: "reportes/servicio", roles: BOTH },
   // Dashboard Calidad (ST-385.3): el back de incidencias de ejecución responde a coordinador y supervisor.
   calidad: { path: "reportes/calidad", roles: BOTH },
+  // Dashboard Recojos y devoluciones (ST-387.3): KPI 6 y 7 responden a coordinador y supervisor.
+  recojosRma: { path: "reportes/recojos-rma", roles: BOTH },
   flotaRendimiento: { path: "flota-rendimiento", roles: BOTH },
   zonas: { path: "catalogos/zonas", roles: COORDINATOR },
   nivelesServicio: { path: "catalogos/niveles-servicio", roles: COORDINATOR },

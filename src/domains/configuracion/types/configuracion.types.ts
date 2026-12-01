@@ -11,7 +11,6 @@ export interface ParametroSistema {
 export type ClaveParametroOperativo =
   | "delivery_window_start"
   | "delivery_window_end"
-  | "sla_alert_threshold_pct"
   // Ventanas
   | "morning_window_start"
   | "morning_window_end"

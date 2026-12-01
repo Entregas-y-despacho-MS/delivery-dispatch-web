@@ -22,12 +22,11 @@ export interface GrupoParametros {
 export const GRUPOS_PARAMETROS: GrupoParametros[] = [
   {
     id: "generales",
-    titulo: "Horario general y SLA",
-    descripcion: "Horario de reparto y alerta de cumplimiento operativo. El supervisor configura sus alertas por separado.",
+    titulo: "Horario general de reparto",
+    descripcion: "Horario general de reparto. Las alertas de SLA las configura el supervisor en «Umbrales de alerta».",
     campos: [
       { clave: "delivery_window_start", etiqueta: "Inicio del reparto", ayuda: "Hora de inicio del horario general.", tipo: "hora" },
       { clave: "delivery_window_end", etiqueta: "Fin del reparto", ayuda: "Posterior al inicio; debe contener las franjas de entrega.", tipo: "hora" },
-      { clave: "sla_alert_threshold_pct", etiqueta: "Umbral SLA operativo", ayuda: "Porcentaje de cumplimiento de 1 a 100.", tipo: "numero", unidad: "%" },
     ],
   },
   {

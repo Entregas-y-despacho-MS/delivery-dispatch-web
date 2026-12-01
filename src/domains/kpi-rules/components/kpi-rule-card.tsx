@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Clock3, History, PencilLine } from "lucide-react";
 
-import { formatKpiDate, formatKpiValue, directionLabel, ruleScopeLabel } from "../kpi-rules.format";
+import { formatKpiDate, formatKpiValue, directionLabel, ruleScopeLabel, semanticStatus } from "../kpi-rules.format";
 import type { KpiRuleItem } from "../types/kpi-rules.types";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from "@/shared/components/ui/card";
@@ -25,6 +25,9 @@ function RuleValue({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
+/** Sin regla el KPI es Informativo: la etiqueta usa el mismo estilo que la leyenda de estados. */
+const INFORMATIVO = semanticStatus("informative");
+
 export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMessage, onEdit, onToggleHistory }: KpiRuleCardProps) {
   const { rule } = item;
   const headingId = `kpi-rule-${item.code}`;
@@ -34,8 +37,8 @@ export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMess
       <CardHeader className="relative border-b px-4 pb-4 pt-5 sm:px-5">
         <div className="min-w-0 space-y-2 pr-28 sm:pr-40">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${rule ? "border-border bg-muted text-foreground" : "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200"}`}>
-              {rule ? "Regla configurada" : "Informativo"}
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${rule ? "border-border bg-muted text-foreground" : INFORMATIVO.className}`}>
+              {rule ? "Regla configurada" : INFORMATIVO.label}
             </span>
             {rule && (
               <span className="text-xs text-muted-foreground">Versión {rule.ruleVersionId}</span>
@@ -46,7 +49,7 @@ export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMess
             {directionLabel(item.betterDirection)} · Unidad: {formatKpiValue(1, item.unit).replace(/^1\s*/, "")}
           </CardDescription>
         </div>
-        <CardAction className="flex flex-col items-end gap-2 sm:flex-row">
+        <CardAction className="flex flex-col items-end gap-2">
           {canEdit && (
             <Button type="button" size="sm" onClick={onEdit} aria-label={`Editar regla de ${item.name}`}>
               <PencilLine aria-hidden /> <span className="hidden sm:inline">Editar regla</span><span className="sm:hidden">Editar</span>
@@ -58,6 +61,7 @@ export function KpiRuleCard({ item, zoneName, canEdit, historyOpen, readOnlyMess
             variant="outline"
             aria-expanded={historyOpen}
             aria-controls={`${headingId}-history`}
+            aria-label={`${historyOpen ? "Ocultar historial" : "Ver historial"} de ${item.name}`}
             onClick={onToggleHistory}
           >
             <History aria-hidden /> <span className="hidden sm:inline">{historyOpen ? "Ocultar historial" : "Historial"}</span>

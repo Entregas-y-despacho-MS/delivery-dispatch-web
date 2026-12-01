@@ -188,7 +188,7 @@ describe("ES-411 — Configuración KPI", () => {
     renderPage();
 
     await screen.findByRole("heading", { name: "Reglas de los siete KPI" });
-    await user.click(screen.getAllByRole("button", { name: "Historial" })[0]);
+    await user.click(screen.getByRole("button", { name: "Ver historial de Promesas de entrega cumplidas" }));
 
     expect(await screen.findByText(/Configurada por sergio\.mendoza/)).toBeTruthy();
     expect(screen.getByText(/Se reemplazó por una versión posterior/)).toBeTruthy();

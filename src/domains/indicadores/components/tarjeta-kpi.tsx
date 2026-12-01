@@ -9,9 +9,15 @@ import { formatearPorcentaje, motivoEstado } from "../indicadores.reglas";
 import type { EvaluacionKpi } from "../types/kpi.types";
 
 /** Línea chica de tendencia dentro de la tarjeta. Los puntos N/D cortan la línea en vez de caer a cero. */
-export function MiniTendencia({ valores, className }: { valores: readonly (number | null)[]; className?: string }) {
+export function MiniTendencia({ valores, className, descripcionAccesible }: {
+  valores: readonly (number | null)[];
+  className?: string;
+  descripcionAccesible?: string;
+}) {
   const conValor = valores.filter((v): v is number => v !== null);
-  if (conValor.length < 2) return null;
+  if (conValor.length < 2) {
+    return descripcionAccesible ? <span className="sr-only">{descripcionAccesible} No hay suficientes puntos para dibujar la tendencia.</span> : null;
+  }
   const min = Math.min(...conValor);
   const max = Math.max(...conValor);
   const rango = max - min || 1;
@@ -30,9 +36,11 @@ export function MiniTendencia({ valores, className }: { valores: readonly (numbe
   });
   if (actual.length > 1) tramos.push(actual.join(" "));
   return (
-    <svg viewBox={`0 0 ${ancho} ${alto}`} className={cn("h-8 w-28", className)} aria-hidden>
-      {tramos.map((puntos) => <polyline key={puntos} points={puntos} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />)}
-    </svg>
+    <div role={descripcionAccesible ? "img" : undefined} aria-label={descripcionAccesible}>
+      <svg viewBox={`0 0 ${ancho} ${alto}`} className={cn("h-8 w-28", className)} aria-hidden="true">
+        {tramos.map((puntos) => <polyline key={puntos} points={puntos} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />)}
+      </svg>
+    </div>
   );
 }
 
@@ -60,6 +68,7 @@ interface TarjetaKpiProps {
   /** Por qué no hay evaluación cuando `evaluacion` es null. */
   sinEvaluacion?: string;
   tendencia?: readonly (number | null)[];
+  tendenciaLabel?: string;
   accion?: string | null;
   cargando?: boolean;
   /** Cómo se escriben la meta y el límite de la regla («82,0 %», «3,0 días»). Por defecto, porcentaje. */
@@ -73,7 +82,7 @@ const RUTA_REGLAS = "/app/configuracion/kpis";
  * Tarjeta principal de un indicador (ES-383/385/387): color sólido semántico que decide el back (ES-388), etiqueta
  * en texto, valor, lectura, numerador/denominador y tendencia. Sin meta aprobada queda en Informativo.
  */
-export function TarjetaKpi({ codigo, titulo, valor, frase, detalle, evaluacion, sinEvaluacion, tendencia, accion, cargando, formatoMeta = formatearPorcentaje }: TarjetaKpiProps) {
+export function TarjetaKpi({ codigo, titulo, valor, frase, detalle, evaluacion, sinEvaluacion, tendencia, tendenciaLabel, accion, cargando, formatoMeta = formatearPorcentaje }: TarjetaKpiProps) {
   if (cargando) return <Skeleton className="h-56 w-full rounded-2xl" aria-label={`Cargando ${titulo}`} />;
   const estado: KpiSemanticStatus = evaluacion?.status ?? "informative";
   const leyenda = semanticStatus(estado);
@@ -92,7 +101,7 @@ export function TarjetaKpi({ codigo, titulo, valor, frase, detalle, evaluacion, 
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl">{valor}</p>
-        {tendencia && <MiniTendencia valores={tendencia} className="text-white/90" />}
+        {tendencia && <MiniTendencia valores={tendencia} className="text-white/90" descripcionAccesible={tendenciaLabel} />}
       </div>
       {frase && <p className="text-sm font-semibold">{frase}</p>}
       {detalle && <p className="text-xs">{detalle}</p>}

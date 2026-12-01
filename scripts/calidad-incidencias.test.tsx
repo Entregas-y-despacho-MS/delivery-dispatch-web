@@ -147,6 +147,7 @@ describe("dashboard Calidad (ST-385.3)", () => {
     abrir("/app/reportes/calidad?desde=2026-11-01&hasta=2026-11-30&zona=1&causa=vehicle&gravedad=high&orden=asc&pagina=2");
     const kpi = within(await tarjeta());
     expect(kpi.getByText("N/D")).toBeTruthy();
+    expect(kpi.getByText(/No hay suficientes puntos para dibujar la tendencia/)).toBeTruthy();
     const eventos = within(screen.getByRole("table", { name: "Eventos de incidencia" }));
     const href = eventos.getByRole("link", { name: "#1319" }).getAttribute("href");
     expect(href).toContain("/app/despachos/1319?returnTo=");

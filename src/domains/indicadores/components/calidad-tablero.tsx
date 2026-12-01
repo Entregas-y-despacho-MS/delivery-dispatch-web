@@ -97,7 +97,7 @@ export function CalidadTablero({ zonas }: { zonas: OpcionIndicador[] }) {
                 ? `Despachos afectados: ${formatearEntero(datos.summary.affectedDispatchCount)} · iniciados: ${formatearEntero(datos.summary.startedDispatchCount)} · eventos: ${formatearEntero(datos.summary.eventCount)} · n = ${formatearEntero(kpi.n)}`
                 : undefined}
               tendencia={calidad.tendencia}
-              tendenciaLabel={`Tendencia de la tasa de despachos afectados, de más antiguo a más reciente: ${calidad.tendencia.map((v) => v === null ? "sin dato" : `${formatearPorcentaje(v)} por ciento`).join(", ")}.`}
+              tendenciaLabel={`Tendencia de la tasa de despachos afectados, de más antiguo a más reciente: ${calidad.tendencia.map((v) => v === null ? "sin dato" : formatearPorcentaje(v)).join(", ")}.`}
               accion={accion}
             />
             <CausasCalidad resumen={datos?.summary} cargando={reporte.isLoading} onElegirCausa={(causa) => calidad.actualizar({ causa })} />

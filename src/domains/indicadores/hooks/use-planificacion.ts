@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
@@ -24,6 +24,11 @@ export function usePlanificacion() {
   const parametrosCola = useMemo(() => parametrosCasosPlanificacion(filtros), [filtros]);
   const habilitado = problema === null;
   const comun = { enabled: habilitado, ...QUERY_POLICIES.operational, placeholderData: keepPreviousData };
+
+  useEffect(() => {
+    if (searchParams.has("desde") && searchParams.has("hasta")) return;
+    setSearchParams((actuales) => escribirFiltrosPlanificacion(leerFiltrosPlanificacion(actuales), actuales), { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const reporte = useQuery({
     queryKey: [CLAVE, "summary", parametrosResumen],

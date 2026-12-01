@@ -3,6 +3,7 @@ import { Activity, UsersRound, type LucideIcon } from "lucide-react";
 import { formatKpiValue, semanticStatus } from "@/domains/kpi-rules";
 import { Badge } from "@/shared/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { explicacionEvaluacion } from "../../fleet-exposure.format";
 import type { DriverDelayReport, FleetFailureReport, KpiEvaluation } from "../../types/fleet-exposure.types";
 
 const integerFormat = new Intl.NumberFormat("es-BO");
@@ -10,12 +11,6 @@ const integerFormat = new Intl.NumberFormat("es-BO");
 function formatValue(value: number | null, unit: "per_100_vehicle_days" | "percentage"): string {
   if (value === null) return "N/D";
   return formatKpiValue(value, unit === "percentage" ? "percent" : unit);
-}
-
-function reasonLabel(reason: string | null, detail: string | null): string | undefined {
-  if (detail) return detail;
-  if (reason === "sample_below_minimum") return "La muestra no alcanza el mínimo configurado para evaluar.";
-  return undefined;
 }
 
 function EvaluationBadge({ evaluation }: { evaluation: KpiEvaluation }) {
@@ -44,11 +39,8 @@ function KpiExposureCard({
   supportingValues: { label: string; value: number }[];
   nd: string | null;
 }) {
-  const noDataDescription = nd === "no_operating_days"
-    ? "No hubo jornadas de vehículo en el período seleccionado."
-    : nd === "no_opportunities"
-      ? "No hubo oportunidades ejecutables en el período seleccionado."
-      : reasonLabel(evaluation.reason, evaluation.detail);
+  // `nd` y `evaluation.detail` son códigos del back: se explican, nunca se muestran crudos.
+  const noDataDescription = explicacionEvaluacion(evaluation, nd);
 
   return (
     <Card className="relative overflow-hidden border-border/80 shadow-sm transition-shadow hover:shadow-md">

@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AxiosError, AxiosHeaders } from "axios";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.stubEnv("VITE_API_URL", "http://localhost:3001/api");
+// recharts mide el contenedor con ResizeObserver, que jsdom no trae.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
+const { default: api } = await import("@/shared/lib/axios");
+const { ServicioTablero } = await import("@/domains/indicadores");
+// oxlint-disable-next-line no-restricted-imports -- las pruebas revisan las reglas directamente.
+const reglas = await import("@/domains/indicadores/servicio.reglas");
+// oxlint-disable-next-line no-restricted-imports -- las pruebas revisan las reglas directamente.
+const comunes = await import("@/domains/indicadores/indicadores.reglas");
+
+const CLASES = { onTime: 314, late: 28, openOverdue: 40, closedUndelivered: 0 };
+const REGLA = { ruleVersionId: 7, deliveryZoneId: null, targetValue: 90, criticalValue: 80, minSample: 30, evaluationWindowDays: 30, alertCountThreshold: null, alertWindowDays: null, changeReason: "x", exceptionJustification: null, validFrom: "2026-11-01", validTo: null };
+const evaluacion = (e: Record<string, unknown> = {}) => ({
+  code: "delivery_promise_compliance", betterDirection: "higher", day: "2026-11-30", zoneId: null, value: 82.2, sample: 382,
+  status: "informative", label: "Informativo", reason: "no_rule", detail: null, ruleVersionId: null, rule: null, ...e,
+});
+const resumen = (r: Record<string, unknown> = {}) => ({
+  ruleVersion: "otd-promise-v1", nd: null,
+  promise: { breakdown: CLASES, replacedAfterExpiryCount: 1, reconstructedCount: 0, unmeasurableCount: 0 },
+  from: "2026-11-01", to: "2026-11-30", basis: "promise", dateBasis: "promise_window_end", timeZone: "America/La_Paz", asOf: "2026-11-30T15:00:00Z",
+  filters: { zoneId: null, serviceLevelId: null, status: null },
+  metrics: { numerator: 314, denominator: 382, n: 382, percentage: 82.2, notOnTimeCount: 68, excludedCancellations: { count: 3, reason: "cancelled_before_promise_expiry" }, rescheduledPromiseCount: 4 },
+  empty: false, kpiCode: "delivery_promise_compliance", filtered: false, evaluation: evaluacion(), ruleVersionId: null, ...r,
+});
+const grupo = (g: Record<string, unknown>) => ({ onTime: 0, late: 0, openOverdue: 0, closedUndelivered: 0, excludedCancellations: 0, denominator: 0, percentage: null, nd: null, ...g });
+const TENDENCIA = {
+  from: "2026-11-01", to: "2026-11-30", granularity: "week", ruleVersion: "otd-promise-v1", unmeasurableCount: 0, nd: null, empty: false,
+  total: grupo({ ...CLASES, denominator: 382, percentage: 82.2 }),
+  points: [
+    { period: "2026-10-26", ...grupo({ onTime: 80, denominator: 90, percentage: 88.9 }) },
+    { period: "2026-11-02", ...grupo({ nd: { reason: "no_valid_cohort" } }) },
+    { period: "2026-11-09", ...grupo({ onTime: 70, denominator: 90, percentage: 77.8 }) },
+  ],
+};
+const ZONAS = {
+  from: "2026-11-01", to: "2026-11-30", by: "zone", ruleVersion: "otd-promise-v1", unmeasurableCount: 0, nd: null, empty: false,
+  total: grupo({ ...CLASES, denominator: 382, percentage: 82.2 }),
+  rows: [
+    { key: "2", label: "Norte", ...grupo({ onTime: 109, late: 2, openOverdue: 4, denominator: 115, percentage: 94.8 }) },
+    { key: "1", label: "Sur", ...grupo({ onTime: 109, late: 11, openOverdue: 22, denominator: 142, percentage: 76.8 }) },
+    { key: null, label: null, ...grupo({ nd: { reason: "no_valid_cohort" } }) },
+  ],
+};
+const CASOS = {
+  from: "2026-11-01", to: "2026-11-30", outcome: null, ruleVersion: "otd-promise-v1",
+  data: [{
+    dispatchId: 1024, trackingCode: "DSP-2026-00042", outcome: "open_overdue", status: "out_for_delivery",
+    promise: { windowStart: "2026-11-20T14:00:00Z", windowEnd: "2026-11-20T16:00:00Z", source: "approval", requestedBy: null, promiseCount: 2, replacedAfterExpiry: true, reconstructed: false },
+    shift: "morning", closedAt: null, minutesOverdue: 95, zoneId: 1, zoneName: "Sur", serviceLevelId: 1, serviceLevelName: "express", cancellation: null,
+  }],
+  meta: { page: 1, limit: 10, pages: 3, total: 25 },
+};
+
+let respuestas: Record<string, unknown>;
+let get: ReturnType<typeof vi.fn>;
+const pedidos = (ruta: string) => get.mock.calls.filter(([u]) => u === ruta).map(([, c]) => c.params);
+
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-30T15:00:00Z"));
+});
+afterAll(() => vi.useRealTimers());
+beforeEach(() => {
+  respuestas = { "/reports/otd": resumen(), "/reports/otd/trend": TENDENCIA, "/reports/otd/breakdown": ZONAS, "/reports/otd/cases": CASOS };
+  get = vi.fn(async (ruta: string) => {
+    const r = respuestas[ruta];
+    if (r instanceof Error) throw r;
+    return { data: r };
+  });
+  vi.spyOn(api, "get").mockImplementation(get as never);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function Ubicacion() {
+  return <output data-testid="ubicacion">{useLocation().search}</output>;
+}
+function abrir(ruta = "/app/reportes/servicio") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[ruta]}>
+        <ServicioTablero zonas={[{ id: 1, nombre: "Sur" }, { id: 2, nombre: "Norte" }]} niveles={[{ id: 1, nombre: "express" }]} />
+        <Ubicacion />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+const tarjeta = () => screen.findByRole("region", { name: /KPI 01 Entrega dentro de promesa/ });
+const url = () => screen.getByTestId("ubicacion").textContent ?? "";
+
+describe("reglas de Servicio y promesas (ST-383.3)", () => {
+  it("por defecto los últimos 30 días de Bolivia; lo inválido de la URL se ignora", () => {
+    expect(reglas.leerFiltrosServicio(new URLSearchParams())).toMatchObject({ desde: "2026-11-01", hasta: "2026-11-30", zona: null, detalle: false, pagina: 1 });
+    expect(reglas.leerFiltrosServicio(new URLSearchParams("desde=ayer&zona=0&resultado=perdido&pagina=-1"))).toMatchObject({ desde: "2026-11-01", zona: null, resultado: null, pagina: 1 });
+    expect(reglas.paramsOtd(reglas.leerFiltrosServicio(new URLSearchParams("desde=2026-11-10&hasta=2026-11-20&zona=3&nivel=1")))).toEqual({ from: "2026-11-10", to: "2026-11-20", zoneId: 3, serviceLevelId: 1 });
+    expect(comunes.problemaPeriodo("2026-11-20", "2026-11-10")).toBe("invertido");
+  });
+
+  it("las zonas se ordenan por casos fuera de plazo y volumen; las N/D al final", () => {
+    expect(reglas.ordenarZonasPrioritarias(ZONAS.rows as never).map((f: { label: string | null }) => f.label)).toEqual(["Sur", "Norte", null]);
+    expect(reglas.granularidadPara(30)).toBe("week");
+    expect(reglas.granularidadPara(7)).toBe("day");
+    expect(reglas.deCadaCien(82.2)).toBe("82 de cada 100 promesas se cumplieron");
+    expect(comunes.formatearPorcentaje(null)).toBe("N/D");
+  });
+});
+
+describe("dashboard Servicio y promesas (ST-383.3)", () => {
+  it("sin meta aprobada la tarjeta queda Informativa: muestra el valor del back, n y por qué no hay color", async () => {
+    abrir();
+    const kpi = within(await tarjeta());
+    expect(kpi.getByText("82,2 %")).toBeTruthy();
+    expect(kpi.getByText("Informativo")).toBeTruthy();
+    expect(kpi.getByText("82 de cada 100 promesas se cumplieron")).toBeTruthy();
+    expect(kpi.getByText(/314 a tiempo \/ 382 promesas vencidas · n = 382/)).toBeTruthy();
+    expect(kpi.getByText(/no hay una meta aprobada/)).toBeTruthy();
+    expect((await tarjeta()).getAttribute("data-estado")).toBe("informative");
+    expect(screen.getByText(/sin meta aprobada/)).toBeTruthy();
+    expect(pedidos("/reports/otd")[0]).toEqual({ from: "2026-11-01", to: "2026-11-30", basis: "promise" });
+  });
+
+  it("con regla vigente usa el estado que calcula el back y muestra la meta", async () => {
+    respuestas["/reports/otd"] = resumen({ evaluation: evaluacion({ status: "critical", label: "Crítico", reason: null, ruleVersionId: 7, rule: REGLA }) });
+    abrir();
+    const kpi = await tarjeta();
+    expect(kpi.getAttribute("data-estado")).toBe("critical");
+    expect(within(kpi).getByText("Crítico")).toBeTruthy();
+    expect(within(kpi).getByText(/Cerrar los abiertos vencidos/)).toBeTruthy();
+    expect(await screen.findByText(/meta aprobada 90,0 %/)).toBeTruthy();
+    const sur = within(screen.getByRole("table", { name: "OTD por zona" })).getAllByRole("row")[1];
+    expect(within(sur).getByText("76,8 %").className).toContain("text-destructive");
+  });
+
+  it("N/D nunca es cero: muestra la causa", async () => {
+    respuestas["/reports/otd"] = resumen({ nd: { reason: "history_coverage_incomplete" }, metrics: { ...resumen().metrics, percentage: null }, evaluation: evaluacion({ status: "no_data", label: "Sin datos", reason: "value_unavailable" }) });
+    abrir();
+    const kpi = within(await tarjeta());
+    expect(kpi.getByText("N/D")).toBeTruthy();
+    expect(kpi.getByText("Sin datos")).toBeTruthy();
+  });
+
+  it("un corte por nivel no se evalúa contra la meta y lo explica", async () => {
+    respuestas["/reports/otd"] = resumen({ filtered: true, evaluation: null });
+    abrir("/app/reportes/servicio?nivel=1");
+    const kpi = within(await tarjeta());
+    expect(kpi.getByText("Sin evaluar")).toBeTruthy();
+    expect(kpi.getByText(/no es el indicador/)).toBeTruthy();
+    expect(pedidos("/reports/otd")[0]).toMatchObject({ serviceLevelId: 1 });
+  });
+
+  it("los filtros van a la URL y a todas las consultas; el período cambia la granularidad", async () => {
+    const user = userEvent.setup();
+    abrir();
+    await tarjeta();
+    await user.selectOptions(screen.getByLabelText("Zona"), "1");
+    await waitFor(() => expect(pedidos("/reports/otd").at(-1)).toMatchObject({ zoneId: 1 }));
+    expect(pedidos("/reports/otd/trend").at(-1)).toMatchObject({ zoneId: 1, granularity: "week" });
+    expect(pedidos("/reports/otd/breakdown").at(-1)).toMatchObject({ zoneId: 1, by: "zone" });
+    await user.selectOptions(screen.getByLabelText("Período"), "7");
+    await waitFor(() => expect(pedidos("/reports/otd/trend").at(-1)).toMatchObject({ from: "2026-11-24", to: "2026-11-30", granularity: "day" }));
+    expect(url()).toContain("zona=1");
+  });
+
+  it("«Ver abiertos vencidos» abre los casos de ese resultado con enlace al despacho", async () => {
+    const user = userEvent.setup();
+    abrir();
+    await tarjeta();
+    await user.click(screen.getByRole("button", { name: "Ver abiertos vencidos" }));
+    const tabla = within(await screen.findByRole("table", { name: "Casos del OTD" }));
+    expect(pedidos("/reports/otd/cases").at(-1)).toMatchObject({ outcome: "open_overdue", page: 1, limit: 10 });
+    expect(tabla.getByRole("link", { name: "DSP-2026-00042" }).getAttribute("href")).toBe("/app/despachos/1024");
+    expect(tabla.getByText(/cuenta la original/)).toBeTruthy();
+    expect(tabla.getByText("1 h 35 min")).toBeTruthy();
+    expect(url()).toContain("detalle=1");
+  });
+
+  it("el período invertido no consulta; un 403 se explica sin datos", async () => {
+    abrir("/app/reportes/servicio?desde=2026-11-20&hasta=2026-11-10");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/no puede ser posterior/);
+    expect(pedidos("/reports/otd")).toHaveLength(0);
+    cleanup();
+    const config = { url: "/reports/otd", headers: new AxiosHeaders() };
+    respuestas["/reports/otd"] = new AxiosError("x", "ERR_BAD_REQUEST", config, {}, { status: 403, statusText: "", data: { statusCode: 403, error: "INSUFFICIENT_PERMISSIONS", message: "x" }, headers: {}, config });
+    abrir();
+    expect(await screen.findByText(/Tu rol no tiene acceso/)).toBeTruthy();
+  });
+});

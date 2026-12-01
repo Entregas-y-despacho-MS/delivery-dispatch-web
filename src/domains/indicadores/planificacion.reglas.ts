@@ -1,9 +1,7 @@
-import { enteroPositivo, esFecha, formatearMomento, PERIODO_POR_DEFECTO, rangoDeDias } from "./indicadores.reglas";
+import { enteroPositivo, esFecha, PERIODO_POR_DEFECTO, rangoDeDias } from "./indicadores.reglas";
 import type {
-  CasosColaPlanificacion,
   FiltrosPlanificacion,
   PuntoTendenciaPlanificacion,
-  ReporteCoberturaPlanificacion,
   TurnoPlanificacion,
 } from "./types/planificacion.types";
 
@@ -80,15 +78,4 @@ export function nombreBloqueoPlanificacion(detail: string | null, code: string |
   if (detail?.trim()) return detail;
   if (!code) return "Motivo no informado";
   return code.replaceAll("_", " ");
-}
-
-export function etiquetaCortePlanificacion(reporte: ReporteCoberturaPlanificacion | undefined): string | null {
-  const corte = ultimoCortePlanificacion(reporte?.trend);
-  if (!corte) return null;
-  return "Corte " + formatearMomento(corte.cutoffAt) + " · snapshot " + formatearMomento(corte.snapshotAt) +
-    " · versión de elegibilidad v" + corte.eligibilityRuleVersion;
-}
-
-export function cantidadColaPlanificacion(casos: CasosColaPlanificacion | undefined): number {
-  return casos?.meta.total ?? 0;
 }

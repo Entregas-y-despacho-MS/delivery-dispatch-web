@@ -83,7 +83,7 @@ const RUTA_REGLAS = "/app/configuracion/kpis";
  * en texto, valor, lectura, numerador/denominador y tendencia. Sin meta aprobada queda en Informativo.
  */
 export function TarjetaKpi({ codigo, titulo, valor, frase, detalle, evaluacion, sinEvaluacion, tendencia, tendenciaLabel, accion, cargando, formatoMeta = formatearPorcentaje }: TarjetaKpiProps) {
-  if (cargando) return <Skeleton className="h-56 w-full rounded-2xl" aria-label={`Cargando ${titulo}`} />;
+  if (cargando) return <Skeleton className="h-56 w-full rounded-2xl" role="status" aria-live="polite" aria-label={`Cargando ${titulo}`} />;
   const estado: KpiSemanticStatus = evaluacion?.status ?? "informative";
   const leyenda = semanticStatus(estado);
   const etiqueta = evaluacion?.label ?? (sinEvaluacion ? "Sin evaluar" : leyenda.label);

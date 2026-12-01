@@ -13,9 +13,12 @@ import {
   CATEGORIAS_RMA,
   causaNdRecojos,
   detalleAbiertas,
+  etiquetaFechaBaseCitas,
+  etiquetaFechaBaseRma,
   formatearDias,
   fraseCitas,
   fraseRma,
+  type PuntoTendenciaRma,
   type FiltrosRecojos,
 } from "../recojos.reglas";
 import type { CategoriaCita, CategoriaRma, ReporteCitasRecojo, ReporteRma } from "../types/recojos.types";
@@ -54,7 +57,7 @@ const sinEvaluacion = (filtrado: boolean, nd: string | null) =>
 
 /* ── KPI 6: recojos dentro de cita ── */
 
-export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar }: {
+export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar, returnTo }: {
   consulta: Consulta<ReporteCitasRecojo>;
   filtros: FiltrosRecojos;
   almacenes: OpcionIndicador[];
@@ -62,6 +65,7 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
   onFiltro: (cambios: Partial<FiltrosRecojos>) => void;
   onPagina: (pagina: number) => void;
   onLimpiar: () => void;
+  returnTo: string;
 }) {
   const datos = consulta.data;
   const enTasa = (Object.keys(CATEGORIAS_CITA) as CategoriaCita[]).filter((c) => CATEGORIAS_CITA[c].enTasa);
@@ -99,8 +103,9 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
             evaluacion={datos?.evaluation ?? null}
             sinEvaluacion={datos ? sinEvaluacion(datos.filtered, causaNdRecojos(datos.unavailableReason)) : undefined}
             frase={datos && datos.value !== null ? fraseCitas(datos.numerator, datos.denominator) : undefined}
-            detalle={datos ? `Pendientes vencidos cuentan como falla · n = ${formatearEntero(datos.n)}` : undefined}
+            detalle={datos ? `${etiquetaFechaBaseCitas(datos.dateBasis)} Muestra n = ${formatearEntero(datos.n)} citas vencidas elegibles · Los pendientes vencidos cuentan como falla.` : undefined}
             tendencia={tendencia}
+            tendenciaLabel={`Tendencia del porcentaje de citas cumplidas, de más antiguo a más reciente: ${tendencia.map((valor) => valor === null ? "sin datos" : formatearPorcentaje(valor)).join(", ")}.`}
             accion={datos && (datos.evaluation?.status === "critical" || datos.evaluation?.status === "warning") ? "Ajustar agenda y ruta de recojos" : null}
           />
           <Bloque titulo="Recojos · resultado de la cita" subtitulo={datos ? `${formatearEntero(datos.denominator)} citas vencidas, sin mezclar las futuras` : "Citas vencidas, sin mezclar las futuras"}>
@@ -135,17 +140,17 @@ export function SeccionCitas({ consulta, filtros, almacenes, tendencia, onFiltro
                 <table className="w-full text-sm" aria-label="Citas de recojo">
                   <thead className="bg-muted/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">Recojo</th>
-                      <th className="px-3 py-2 font-semibold">Proveedor · OC</th>
-                      <th className="px-3 py-2 font-semibold">Resultado</th>
-                      <th className="px-3 py-2 font-semibold">Ventana aceptada</th>
-                      <th className="px-3 py-2 font-semibold">Atraso</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Recojo</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Proveedor · OC</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Resultado</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Ventana aceptada</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Atraso</th>
                     </tr>
                   </thead>
                   <tbody>
                     {datos.data.map((cita) => (
                       <tr key={cita.dispatchId} className="border-t align-top">
-                        <td className="px-3 py-2.5"><Link to={`/app/despachos/${cita.dispatchId}`} className="font-medium text-primary hover:underline">#{cita.dispatchId}</Link></td>
+                        <td className="px-3 py-2.5"><Link to={`/app/despachos/${cita.dispatchId}?returnTo=${encodeURIComponent(returnTo)}`} aria-label={`Abrir el despacho ${cita.dispatchId} del recojo`} className="rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">#{cita.dispatchId}</Link></td>
                         <td className="px-3 py-2.5">{cita.supplierName ?? cita.supplierId ?? "Proveedor sin registrar"}<span className="block font-mono text-xs text-muted-foreground">{cita.purchaseOrderRef ?? "—"}</span></td>
                         <td className="px-3 py-2.5"><StatusBadge tone={cita.category === "onTime" ? "success" : CATEGORIAS_CITA[cita.category]?.enTasa ? "destructive" : "muted"}>{CATEGORIAS_CITA[cita.category]?.etiqueta ?? cita.category}</StatusBadge></td>
                         <td className="px-3 py-2.5 text-xs">
@@ -178,14 +183,15 @@ const ETAPAS: Record<string, string> = {
   cancelled: "Cancelado",
 };
 
-export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar }: {
+export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, onPagina, onLimpiar, returnTo }: {
   consulta: Consulta<ReporteRma>;
   filtros: FiltrosRecojos;
   almacenes: OpcionIndicador[];
-  tendencia: (number | null)[];
+  tendencia: PuntoTendenciaRma[];
   onFiltro: (cambios: Partial<FiltrosRecojos>) => void;
   onPagina: (pagina: number) => void;
   onLimpiar: () => void;
+  returnTo: string;
 }) {
   const datos = consulta.data;
   const grupos = datos ? [
@@ -223,11 +229,14 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
             evaluacion={datos?.evaluation ?? null}
             sinEvaluacion={datos ? sinEvaluacion(datos.filtered, causaNdRecojos(datos.unavailableReason)) : undefined}
             frase={datos && datos.value !== null ? fraseRma(datos.n) : undefined}
-            detalle={datos ? detalleAbiertas(datos.open) : undefined}
-            tendencia={tendencia}
+            detalle={datos ? `${etiquetaFechaBaseRma(datos.dateBasis)} Muestra de la mediana: n = ${formatearEntero(datos.n)} RMA recibidas con reloj · ${detalleAbiertas(datos.open)}` : undefined}
+            tendencia={tendencia.map(({ mediana }) => mediana)}
+            tendenciaLabel={`Tendencia de la mediana en días de RMA recibidas, de más antiguo a más reciente: ${tendencia.map(({ mediana }) => mediana === null ? "sin datos" : formatearDias(mediana)).join(", ")}.`}
             accion={datos && (datos.evaluation?.status === "critical" || datos.evaluation?.status === "warning") ? "Desbloquear retornos abiertos" : null}
           />
-          <Bloque titulo="RMA · el trabajo que falta" subtitulo="Una mediana de cerrados nunca oculta los abiertos">
+          <Bloque titulo="RMA · el trabajo que falta" subtitulo={datos
+            ? `Abiertas, fallidas y canceladas de la cohorte aprobada en el período; no son el backlog total. Antigüedad al corte ${formatearMomento(datos.asOf)}.`
+            : "Abiertas, fallidas y canceladas de la cohorte aprobada en el período; no son el backlog total."}>
             {consulta.isLoading || !datos ? <Skeleton className="h-28 w-full" /> : (
               <div className="space-y-4">
                 <dl className="grid gap-3 sm:grid-cols-3">
@@ -268,11 +277,11 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
                 <table className="w-full text-sm" aria-label="Devoluciones RMA">
                   <thead className="bg-muted/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">RMA</th>
-                      <th className="px-3 py-2 font-semibold">Aprobado</th>
-                      <th className="px-3 py-2 font-semibold">Estado</th>
-                      <th className="px-3 py-2 font-semibold">Etapa del recojo</th>
-                      <th className="px-3 py-2 font-semibold">Días</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">RMA</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Aprobado</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Estado</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Etapa del recojo</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Días</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -281,7 +290,7 @@ export function SeccionRma({ consulta, filtros, almacenes, tendencia, onFiltro, 
                       return (
                         <tr key={r.rmaId} className="border-t">
                           <td className="px-3 py-2.5 font-mono text-xs font-semibold">
-                            {r.pickupDispatchId ? <Link to={`/app/despachos/${r.pickupDispatchId}`} className="text-primary hover:underline">{r.rmaId}</Link> : r.rmaId}
+                            {r.pickupDispatchId ? <Link to={`/app/despachos/${r.pickupDispatchId}?returnTo=${encodeURIComponent(returnTo)}`} aria-label={`Abrir el despacho ${r.pickupDispatchId} de la devolución ${r.rmaId}`} className="rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{r.rmaId}</Link> : r.rmaId}
                           </td>
                           <td className="px-3 py-2.5 text-xs">{r.approvedAt ? formatearDia(r.approvedAt.slice(0, 10)) : "Sin aprobación"}</td>
                           <td className="px-3 py-2.5">{CATEGORIAS_RMA[r.category] ?? r.category}</td>

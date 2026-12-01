@@ -17,16 +17,19 @@ describe("retorno al dashboard Planificación", () => {
 });
 
 describe("retorno seguro a dashboards", () => {
-  it("permite regresar a Calidad o Planificación conservando sus filtros", () => {
+  it("permite regresar a Calidad, Planificación o Recojos y RMA conservando sus filtros", () => {
     expect(recuperarRetornoDashboard("/app/reportes/calidad?causa=vehicle&zona=2"))
       .toEqual({ ruta: "/app/reportes/calidad?causa=vehicle&zona=2", etiqueta: "Calidad" });
     expect(recuperarRetornoDashboard("/app/reportes/planificacion?turno=morning"))
       .toEqual({ ruta: "/app/reportes/planificacion?turno=morning", etiqueta: "Planificación" });
+    expect(recuperarRetornoDashboard("/app/reportes/recojos-rma?almacenRma=2&categoriaRma=open"))
+      .toEqual({ ruta: "/app/reportes/recojos-rma?almacenRma=2&categoriaRma=open", etiqueta: "Recojos y RMA" });
   });
 
   it("rechaza redirecciones externas y rutas no permitidas", () => {
     expect(recuperarRetornoDashboard("https://example.com/app/reportes/calidad")).toBeNull();
     expect(recuperarRetornoDashboard("//example.com/app/reportes/calidad")).toBeNull();
     expect(recuperarRetornoDashboard("/app/reportes/calidad/../tablero")).toBeNull();
+    expect(recuperarRetornoDashboard("/app/reportes/recojos-rma/../tablero")).toBeNull();
   });
 });

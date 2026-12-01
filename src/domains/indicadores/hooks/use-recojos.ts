@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { QUERY_POLICIES } from "@/shared/lib/query-policies";
 import { tramosDelPeriodo } from "../calidad.reglas";
-import { problemaPeriodo } from "../indicadores.reglas";
+import { diasDelRango, problemaPeriodo } from "../indicadores.reglas";
 import { escribirFiltrosRecojos, leerFiltrosRecojos, paramsCitas, paramsRma, type FiltrosRecojos } from "../recojos.reglas";
 import { listarAlmacenesIndicador, obtenerCitasRecojo, obtenerRecepcionRma } from "../services/recojos.service";
 
@@ -42,8 +42,14 @@ export function useRecojos() {
     }),
   });
 
-  const actualizar = (cambios: Partial<FiltrosRecojos>) =>
+  const actualizarPeriodo = (cambios: Pick<Partial<FiltrosRecojos>, "desde" | "hasta">) =>
     setSearchParams((actuales) => escribirFiltrosRecojos({ ...leerFiltrosRecojos(actuales), paginaCita: 1, paginaRma: 1, ...cambios }, actuales), { replace: true });
+
+  const actualizarCitas = (cambios: Partial<FiltrosRecojos>) =>
+    setSearchParams((actuales) => escribirFiltrosRecojos({ ...leerFiltrosRecojos(actuales), paginaCita: 1, ...cambios }, actuales), { replace: true });
+
+  const actualizarRma = (cambios: Partial<FiltrosRecojos>) =>
+    setSearchParams((actuales) => escribirFiltrosRecojos({ ...leerFiltrosRecojos(actuales), paginaRma: 1, ...cambios }, actuales), { replace: true });
 
   return {
     filtros,
@@ -52,13 +58,22 @@ export function useRecojos() {
     rma,
     almacenes: almacenes.data ?? [],
     tendenciaCitas: tendenciaCitas.map((q) => q.data?.value ?? null),
-    tendenciaRma: tendenciaRma.map((q) => q.data?.value ?? null),
-    actualizar,
+    tendenciaRma: tendenciaRma.map((q, index) => {
+      const tramo = tramos[index];
+      return {
+        mediana: q.data?.value ?? null,
+        abiertas: q.data?.open.count ?? null,
+        duracionDias: tramo ? diasDelRango(tramo.desde, tramo.hasta) : null,
+      };
+    }),
+    actualizarPeriodo,
+    actualizarCitas,
+    actualizarRma,
     /** Cambiar de página en una sección no mueve la otra. */
     setPagina: (cambios: Pick<Partial<FiltrosRecojos>, "paginaCita" | "paginaRma">) =>
       setSearchParams((actuales) => escribirFiltrosRecojos({ ...leerFiltrosRecojos(actuales), ...cambios }, actuales), { replace: true }),
-    limpiarCitas: () => actualizar({ proveedor: "", almacenCita: null }),
-    limpiarRma: () => actualizar({ almacenRma: null }),
+    limpiarCitas: () => actualizarCitas({ proveedor: "", almacenCita: null }),
+    limpiarRma: () => actualizarRma({ almacenRma: null }),
     recargar: () => Promise.all([citas.refetch(), rma.refetch(), ...tendenciaCitas.map((q) => q.refetch()), ...tendenciaRma.map((q) => q.refetch())]),
   };
 }

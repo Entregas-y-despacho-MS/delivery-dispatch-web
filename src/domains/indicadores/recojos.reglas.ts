@@ -8,6 +8,25 @@ import type { CategoriaCita, CategoriaRma, ParamsCitas, ParamsRma } from "./type
 
 export const DETALLE_POR_PAGINA = 10;
 
+export interface PuntoTendenciaRma {
+  mediana: number | null;
+  abiertas: number | null;
+  duracionDias: number | null;
+}
+
+/** No interpreta una mediana menor como progreso general cuando crece la cohorte abierta. */
+export function hayTendenciaMixtaRma(puntos: readonly PuntoTendenciaRma[]): boolean {
+  return puntos.some((actual, indice) => {
+    if (indice === 0) return false;
+    const anterior = puntos[indice - 1];
+    return anterior.mediana !== null && actual.mediana !== null
+      && anterior.abiertas !== null && actual.abiertas !== null
+      && anterior.duracionDias !== null && actual.duracionDias === anterior.duracionDias
+      && actual.mediana < anterior.mediana
+      && actual.abiertas > anterior.abiertas;
+  });
+}
+
 /** Categorías de la cita: las cinco primeras forman el denominador; las demás quedan fuera de la tasa. */
 export const CATEGORIAS_CITA: Record<CategoriaCita, { etiqueta: string; color: string; enTasa: boolean }> = {
   onTime: { etiqueta: "A tiempo", color: "#1f9d86", enTasa: true },
@@ -41,6 +60,20 @@ const dias = new Intl.NumberFormat("es-BO", { minimumFractionDigits: 1, maximumF
 /** 3.4 → «3,4 días»; null → «N/D». */
 export const formatearDias = (valor: number | null) => (valor === null ? "N/D" : `${dias.format(valor)} ${valor === 1 ? "día" : "días"}`);
 
+/** Fecha que asigna cada cita a la cohorte del KPI 6. */
+export function etiquetaFechaBaseCitas(dateBasis: string): string {
+  if (dateBasis === "window_end") return "Cohorte: fin de la ventana aceptada (fechas locales de Bolivia, incluidos ambos extremos).";
+  return "Cohorte: fecha de cita informada por el servicio (fechas locales de Bolivia, incluidos ambos extremos).";
+}
+
+/** La cohorte RMA usa recepción para recibidas y aprobación para casos aún sin recibir. */
+export function etiquetaFechaBaseRma(dateBasis: string): string {
+  if (dateBasis === "received_at_or_approved_at") {
+    return "Cohorte: recepción física para las recibidas; aprobación de Inventarios para las no recibidas (fechas locales de Bolivia, incluidos ambos extremos).";
+  }
+  return "Cohorte: fecha de cohorte informada por el servicio para RMA recibidas y no recibidas (fechas locales de Bolivia, incluidos ambos extremos).";
+}
+
 /** «46 de 50 citas vencidas cumplidas». */
 export const fraseCitas = (numerador: number, denominador: number) => `${numerador} de ${denominador} citas vencidas cumplidas`;
 
@@ -49,9 +82,9 @@ export const fraseRma = (n: number) => `Mediana de ${n} ${n === 1 ? "devolución
 
 /** Las abiertas no se esconden detrás de la mediana. */
 export function detalleAbiertas(abiertas: { count: number; oldestAgeDays: number | null }): string {
-  if (abiertas.count === 0) return "Sin devoluciones abiertas";
+  if (abiertas.count === 0) return "Sin devoluciones abiertas aprobadas en el período";
   const vieja = abiertas.oldestAgeDays === null ? "" : `; la más antigua lleva ${formatearDias(abiertas.oldestAgeDays)}`;
-  return `${abiertas.count} ${abiertas.count === 1 ? "abierta" : "abiertas"}${vieja}`;
+  return `${abiertas.count} ${abiertas.count === 1 ? "abierta" : "abiertas"} aprobadas en el período${vieja}`;
 }
 
 /* ── Filtros en la URL: período común y filtros propios de cada sección ── */
@@ -79,10 +112,10 @@ export function leerFiltrosRecojos(url: URLSearchParams, ahora = Date.now()): Fi
     hasta: esFecha(hasta) ? hasta : base.hasta,
     proveedor: (url.get("proveedor") ?? "").slice(0, 64),
     almacenCita: enteroPositivo(url.get("almacenCita")),
-    categoriaCita: categoriaCita && categoriaCita in CATEGORIAS_CITA ? (categoriaCita as CategoriaCita) : null,
+    categoriaCita: categoriaCita && Object.prototype.hasOwnProperty.call(CATEGORIAS_CITA, categoriaCita) ? (categoriaCita as CategoriaCita) : null,
     paginaCita: enteroPositivo(url.get("paginaCita")) ?? 1,
     almacenRma: enteroPositivo(url.get("almacenRma")),
-    categoriaRma: categoriaRma && categoriaRma in CATEGORIAS_RMA ? (categoriaRma as CategoriaRma) : null,
+    categoriaRma: categoriaRma && Object.prototype.hasOwnProperty.call(CATEGORIAS_RMA, categoriaRma) ? (categoriaRma as CategoriaRma) : null,
     paginaRma: enteroPositivo(url.get("paginaRma")) ?? 1,
   };
 }

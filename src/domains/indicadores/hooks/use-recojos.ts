@@ -54,6 +54,9 @@ export function useRecojos() {
     tendenciaCitas: tendenciaCitas.map((q) => q.data?.value ?? null),
     tendenciaRma: tendenciaRma.map((q) => q.data?.value ?? null),
     actualizar,
+    /** Cambiar de página en una sección no mueve la otra. */
+    setPagina: (cambios: Pick<Partial<FiltrosRecojos>, "paginaCita" | "paginaRma">) =>
+      setSearchParams((actuales) => escribirFiltrosRecojos({ ...leerFiltrosRecojos(actuales), ...cambios }, actuales), { replace: true }),
     limpiarCitas: () => actualizar({ proveedor: "", almacenCita: null }),
     limpiarRma: () => actualizar({ almacenRma: null }),
     recargar: () => Promise.all([citas.refetch(), rma.refetch(), ...tendenciaCitas.map((q) => q.refetch()), ...tendenciaRma.map((q) => q.refetch())]),

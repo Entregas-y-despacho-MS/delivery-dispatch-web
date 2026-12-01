@@ -17,7 +17,7 @@ export function RecojosTablero() {
           <h1 className="text-3xl font-bold tracking-tight">Recojos y devoluciones</h1>
           <p className="text-sm text-muted-foreground">Dos flujos físicos, dos relojes y dos decisiones diferentes.</p>
         </div>
-        <SelectorPeriodo id="recojos-periodo" desde={filtros.desde} hasta={filtros.hasta} onCambiar={recojos.actualizar} />
+        <SelectorPeriodo id="recojos-periodo" desde={filtros.desde} hasta={filtros.hasta} onCambiar={recojos.actualizarPeriodo} />
       </div>
 
       <FiltrosIndicador
@@ -25,7 +25,7 @@ export function RecojosTablero() {
         desde={filtros.desde}
         hasta={filtros.hasta}
         problema={problema}
-        onPeriodo={recojos.actualizar}
+        onPeriodo={recojos.actualizarPeriodo}
         hayFiltros={false}
         onLimpiar={() => undefined}
         onRefrescar={() => void recojos.recargar()}
@@ -39,7 +39,7 @@ export function RecojosTablero() {
             filtros={filtros}
             almacenes={recojos.almacenes}
             tendencia={recojos.tendenciaCitas}
-            onFiltro={recojos.actualizar}
+            onFiltro={recojos.actualizarCitas}
             onPagina={(paginaCita) => recojos.setPagina({ paginaCita })}
             onLimpiar={recojos.limpiarCitas}
           />
@@ -48,7 +48,7 @@ export function RecojosTablero() {
             filtros={filtros}
             almacenes={recojos.almacenes}
             tendencia={recojos.tendenciaRma}
-            onFiltro={recojos.actualizar}
+            onFiltro={recojos.actualizarRma}
             onPagina={(paginaRma) => recojos.setPagina({ paginaRma })}
             onLimpiar={recojos.limpiarRma}
           />

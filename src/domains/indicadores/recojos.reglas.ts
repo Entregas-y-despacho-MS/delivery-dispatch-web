@@ -79,10 +79,10 @@ export function leerFiltrosRecojos(url: URLSearchParams, ahora = Date.now()): Fi
     hasta: esFecha(hasta) ? hasta : base.hasta,
     proveedor: (url.get("proveedor") ?? "").slice(0, 64),
     almacenCita: enteroPositivo(url.get("almacenCita")),
-    categoriaCita: categoriaCita && categoriaCita in CATEGORIAS_CITA ? (categoriaCita as CategoriaCita) : null,
+    categoriaCita: categoriaCita && Object.prototype.hasOwnProperty.call(CATEGORIAS_CITA, categoriaCita) ? (categoriaCita as CategoriaCita) : null,
     paginaCita: enteroPositivo(url.get("paginaCita")) ?? 1,
     almacenRma: enteroPositivo(url.get("almacenRma")),
-    categoriaRma: categoriaRma && categoriaRma in CATEGORIAS_RMA ? (categoriaRma as CategoriaRma) : null,
+    categoriaRma: categoriaRma && Object.prototype.hasOwnProperty.call(CATEGORIAS_RMA, categoriaRma) ? (categoriaRma as CategoriaRma) : null,
     paginaRma: enteroPositivo(url.get("paginaRma")) ?? 1,
   };
 }

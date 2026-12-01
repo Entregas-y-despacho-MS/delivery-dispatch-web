@@ -61,7 +61,7 @@ export function useFleetExposureDashboard({ enabled = true }: { enabled?: boolea
     ...range,
     ...(vehicleType ? { vehicleType } : {}),
     ...(shift ? { shift } : {}),
-    granularity: "week",
+    granularity: "day",
   }), [range, shift, vehicleType]);
 
   const vehicleParams = useMemo<ExposurePageParams>(() => ({
